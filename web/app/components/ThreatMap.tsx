@@ -55,7 +55,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
     return items.filter((item) => {
       const incidentDate = item.publishedAt ? new Date(item.publishedAt) : null;
-      return item.verification === "corroborated-incident" && item.locationRole === "victim_target" &&
+      return item.verification === "corroborated-incident" && item.locationRole === "victim" &&
     incidentDate !== null && Number.isFinite(incidentDate.getTime()) && incidentDate >= sixMonthsAgo &&
     typeof item.latitude === "number" && Number.isFinite(item.latitude) &&
     typeof item.longitude === "number" && Number.isFinite(item.longitude) &&
@@ -92,7 +92,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
           .pointLat((item: MapItem) => item.latitude ?? 0)
           .pointLng((item: MapItem) => item.longitude ?? 0)
           .pointColor(() => "#78e0c1").pointAltitude(0.025).pointRadius(0.28)
-          .pointLabel((item: MapItem) => `<div style="color:#edf3f8"><strong>${escapeHtml(item.title)}</strong><br/>${escapeHtml(item.location ?? item.region)}<br/><small>Victim / target location · ${escapeHtml(item.source)}</small></div>`)
+          .pointLabel((item: MapItem) => `<div style="color:#edf3f8"><strong>${escapeHtml(item.title)}</strong><br/>${escapeHtml(item.location ?? item.region)}<br/><small>Victim location · ${escapeHtml(item.source)}</small></div>`)
           .pointOfView({ lat: 56, lng: -96, altitude: 1.75 }, 0)
           .onPointClick((item: MapItem) => {
             if (item.url && /^https?:\/\//i.test(item.url)) window.open(item.url, "_blank", "noopener,noreferrer");
@@ -147,14 +147,14 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
 
   return (
     <div className="globe-frame">
-      <div ref={globeElement} className="threat-globe" role="img" aria-label={language === "fr" ? "Globe interactif des cybermenaces montrant les lieux des victimes ou des cibles, et non l’origine des attaques" : "Interactive cyber threat globe showing verified victim or target locations, not attack origins"} />
+      <div ref={globeElement} className="threat-globe" role="img" aria-label={language === "fr" ? "Globe interactif des cybermenaces montrant les lieux des victimes ou des cibles, et non l’origine des attaques" : "Interactive cyber threat globe showing verified victim locations, not targets or attack origins"} />
       {globeReady && mappedItems.length === 0 && (
         <div className="globe-empty">{language === "fr" ? "Aucun lieu de victime ou de cible corroboré des six derniers mois à afficher." : "No corroborated victim or target locations from the past six months to plot yet."}</div>
       )}
       {globeError && <div className="globe-empty">{language === "fr" ? "Le globe interactif est temporairement indisponible." : "The interactive globe is temporarily unavailable."}</div>}
       <div className="globe-legend">
-        <span><i className="map-dot" /> {mappedItems.length} {language === "fr" ? "lieux des victimes / cibles" : "victim / target locations"}</span>
-        <span>{language === "fr" ? "Les marqueurs indiquent les victimes ou les cibles, jamais l’origine de l’attaque · Faites glisser pour tourner" : "Pins show victims or targets, never attack origins · Drag to rotate"}</span>
+        <span><i className="map-dot" /> {mappedItems.length} {language === "fr" ? "lieux des victimes uniquement" : "victim locations"}</span>
+        <span>{language === "fr" ? "Les marqueurs indiquent uniquement les lieux des victimes, jamais les cibles ni l’origine de l’attaque · Faites glisser pour tourner" : "Pins show victims only, never targets or attack origins · Drag to rotate"}</span>
       </div>
     </div>
   );
