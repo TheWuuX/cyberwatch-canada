@@ -124,6 +124,63 @@ async function discoverAlbertaBreachDecisions() {
   return found;
 }
 
+
+type NewsSource = { key:string; name:string; ownerGroup:string; url:string };
+const CANADIAN_NEWS_SOURCES: NewsSource[] = [
+  { key:"cbc-canada-news", name:"CBC News — Canada", ownerGroup:"cbc", url:"https://www.cbc.ca/webfeed/rss/rss-canada/" },
+  { key:"ctv-canada-news", name:"CTV News — Canada", ownerGroup:"bell-media", url:"https://www.ctvnews.ca/arc/outboundfeeds/rss/category/canada/?outputType=xml" },
+  { key:"global-canada-news", name:"Global News — Canada", ownerGroup:"corus-entertainment", url:"https://globalnews.ca/canada/feed/" },
+  { key:"radio-canada-news", name:"Radio-Canada — Info", ownerGroup:"radio-canada", url:"https://ici.radio-canada.ca/info/rss/info" }
+];
+const NEWS_INCIDENT_TERMS = /cyber.?attack|ransomware|data breach|data stolen|hacked|hackers|cyber.?incident|security breach|unauthori[sz]ed access|vol de données|cyberattaque|rançongiciel|piratage|attaque informatique|intrusion informatique|données.*volées/i;
+const ROUNDUP_TERMS = /year in review|timeline|round.?up|list of|top \d+|this year in|bilan de l'année|rétrospective/i;
+function rssValue(block:string, name:string) {
+  const m=block.match(new RegExp("<"+name+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+name+">","i"));
+  return m ? xmlText(m[1].replace(/^<!\[CDATA\[|\]\]>$/g,"").replace(/<[^>]+>/g," ").trim()) : "";
+}
+function rssLink(block:string) {
+  const atom=block.match(/<link\\b[^>]*href=["']([^"']+)["'][^>]*\\/?\\s*>/i);
+  return atom?.[1] || rssValue(block,"link");
+}
+function normalizedKey(value:string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100);
+}
+function inferOrganization(text:string) {
+  const patterns = [
+    /((?:Government|City|Town|Municipality|County|Regional Municipality) of [A-Z][A-Za-z'’.-]+(?: [A-Z][A-Za-z'’.-]+){0,3})/,
+    /([A-Z][A-Za-z&'’.-]+(?: [A-Z][A-Za-z&'’.-]+){0,4} (?:University|College|Hospital|Airlines|Bank|Energy|Telecom|Communications|Health|Insurance|Services|Municipality|Police))/,
+    /(Canadian Blood Services|Global Affairs Canada|Interac|Énergir|Energir|Pacific Blue Cross|FreshBooks|Indigo|Flair Airlines|PointClickCare|Staples Canada|Rogers Communications|Canadian Tire|Shopify|McMaster University)/i
+  ];
+  for(const pattern of patterns){const m=text.match(pattern);if(m?.[1])return m[1].trim();}
+  return null;
+}
+async function discoverCanadianNews() {
+  const cutoff=Date.now()-45*24*60*60*1000;
+  return Promise.allSettled(CANADIAN_NEWS_SOURCES.map(async source=>{
+    const response=await fetch(source.url,{cache:"no-store",headers:{"user-agent":"CyberWatchCanada/1.0 (+https://cyberwatch-canada-web-production.up.railway.app)","accept":"application/rss+xml, application/xml, text/xml"}});
+    if(!response.ok)throw new Error(`${source.key} HTTP ${response.status}`);
+    const xml=await response.text();
+    const blocks=[...xml.matchAll(/<(?:item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:item|entry)>/gi)].map(m=>m[1]);
+    const articles=[];
+    for(const block of blocks){
+      const title=rssValue(block,"title");
+      const description=rssValue(block,"description")||rssValue(block,"summary")||rssValue(block,"content");
+      const url=rssLink(block);
+      const rawDate=rssValue(block,"pubDate")||rssValue(block,"published")||rssValue(block,"updated");
+      const date=rawDate?new Date(rawDate):null;
+      if(!title||!url||!date||!Number.isFinite(date.getTime())||date.getTime()<cutoff||date.getTime()>Date.now()+86400000)continue;
+      const combined=title+" "+description;
+      if(!NEWS_INCIDENT_TERMS.test(combined)||ROUNDUP_TERMS.test(title))continue;
+      const organization=inferOrganization(title+" "+description);
+      const identity=organization?normalizedKey(organization):normalizedKey(title);
+      articles.push({title,summary:description.slice(0,1800),url,publishedAt:date.toISOString(),organization,
+        canonicalKey:"news:"+identity,source});
+    }
+    return {source,articles};
+  }));
+}
+
 async function loadSources() {
   const outcomes = await Promise.allSettled([
     (async () => {
@@ -209,6 +266,7 @@ export async function GET(request: NextRequest) {
       (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
   )`;
   await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT`;
+  await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS reported_at TIMESTAMPTZ`;
   await sql`ALTER TABLE incident_candidates DROP CONSTRAINT IF EXISTS incident_candidates_location_role_check`;
   await sql`ALTER TABLE incident_candidates ADD CONSTRAINT incident_candidates_location_role_check CHECK (location_role IN ('victim','target','victim_target'))`;
   await sql`CREATE TABLE IF NOT EXISTS incident_evidence (
@@ -283,6 +341,66 @@ export async function GET(request: NextRequest) {
         ON CONFLICT (source_key) DO UPDATE SET status='online',last_checked_at=NOW(),last_success_at=NOW(),records_seen=1,error_message=NULL`;
       details[item.sourceKey] = "1 official Quebec incident disclosure indexed as pending primary evidence";
     }
+
+
+    // Discover recent Canadian cyber-incident reporting from independent national publishers.
+    // News articles are evidence candidates, not automatic confirmations. Publication requires
+    // two distinct publisher ownership groups reporting the same identified organization.
+    const newsResults=await discoverCanadianNews();
+    for(let i=0;i<CANADIAN_NEWS_SOURCES.length;i++){
+      const source=CANADIAN_NEWS_SOURCES[i], outcome=newsResults[i];
+      if(outcome.status==="rejected"){
+        errors++;details[source.key]=String(outcome.reason).slice(0,400);
+        await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,error_message)
+          VALUES (${source.key},${source.name},'unavailable',NOW(),${details[source.key]})
+          ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,status='unavailable',
+          last_checked_at=NOW(),error_message=EXCLUDED.error_message`;
+        continue;
+      }
+      const articles=outcome.value.articles;
+      let candidatesSeen=0;
+      for(const article of articles){
+        const candidate=await sql`INSERT INTO incident_candidates
+          (canonical_key,organization_name,incident_title,incident_summary,incident_type,incident_date,reported_at,status,confidence_score)
+          VALUES (${article.canonicalKey},${article.organization},${article.title},${article.summary},
+            CASE WHEN ${article.title+" "+article.summary} ~* 'ransomware|rançongiciel' THEN 'ransomware'
+              WHEN ${article.title+" "+article.summary} ~* 'phishing|hameçonnage' THEN 'phishing'
+              WHEN ${article.title+" "+article.summary} ~* 'data breach|vol de données' THEN 'data-breach'
+              ELSE 'cyber-incident' END,
+            NULL,${article.publishedAt}::timestamptz,'pending',40)
+          ON CONFLICT (canonical_key) DO UPDATE SET
+            organization_name=COALESCE(incident_candidates.organization_name,EXCLUDED.organization_name),
+            incident_title=CASE WHEN length(EXCLUDED.incident_summary)>length(incident_candidates.incident_summary)
+              THEN EXCLUDED.incident_title ELSE incident_candidates.incident_title END,
+            incident_summary=CASE WHEN length(EXCLUDED.incident_summary)>length(incident_candidates.incident_summary)
+              THEN EXCLUDED.incident_summary ELSE incident_candidates.incident_summary END,
+            reported_at=GREATEST(incident_candidates.reported_at,EXCLUDED.reported_at),updated_at=NOW()
+          RETURNING id`;
+        await sql`INSERT INTO incident_evidence
+          (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,published_at,independent_of_primary,owner_group)
+          VALUES (${candidate[0].id},${source.key},${source.name},${article.url},'reputable_news',
+            'incident_confirmation',${article.summary||article.title},${article.publishedAt}::timestamptz,TRUE,${source.ownerGroup})
+          ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,
+            published_at=EXCLUDED.published_at,retrieved_at=NOW(),owner_group=EXCLUDED.owner_group`;
+        candidatesSeen++;
+      }
+      await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
+        VALUES (${source.key},${source.name},'online',NOW(),NOW(),${candidatesSeen},NULL)
+        ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,status='online',
+          last_checked_at=NOW(),last_success_at=NOW(),records_seen=EXCLUDED.records_seen,error_message=NULL`;
+      details[source.key]=`${articles.length} recent cyber-related reports screened; ${candidatesSeen} candidates indexed`;
+    }
+    // Publish only recent candidates tied to an identified organization and independently reported
+    // by at least two distinct publisher ownership groups. No locations are inferred from news copy.
+    await sql`UPDATE incident_candidates c SET status='verified',published_at=COALESCE(c.published_at,NOW()),
+      confidence_score=GREATEST(c.confidence_score,80),updated_at=NOW()
+      WHERE c.status IN ('pending','corroborating')
+        AND c.organization_name IS NOT NULL
+        AND c.reported_at >= NOW()-INTERVAL '45 days'
+        AND (SELECT COUNT(DISTINCT e.owner_group) FROM incident_evidence e
+          WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE
+            AND e.evidence_kind='incident_confirmation' AND e.source_type='reputable_news'
+            AND e.owner_group IS NOT NULL)>=2`;
 
     // Corroborate primary disclosures with independent publishers and public records.
     const corroborationResults=await discoverQuebecCorroboration();
