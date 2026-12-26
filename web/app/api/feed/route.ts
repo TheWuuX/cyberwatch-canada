@@ -116,14 +116,15 @@ export async function GET(request: NextRequest) {
           AND (EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id\n              AND p.source_type='affected_organization' AND p.evidence_kind='incident_confirmation'\n              AND p.independent_of_primary=FALSE)\n            OR (SELECT COUNT(DISTINCT COALESCE(e.owner_group,r.owner_group)) FROM incident_evidence e\n              LEFT JOIN incident_source_registry r ON r.source_key=e.source_key\n              WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE\n                AND e.evidence_kind='incident_confirmation' AND COALESCE(e.owner_group,r.owner_group) IS NOT NULL) >= 2)
         ORDER BY c.incident_date DESC LIMIT 300`;
       const combinedItems = [...verifiedIncidents, ...rows];
-      const health = await sql`SELECT source_key,status,last_checked_at FROM source_health`;
+      const health = await sql`SELECT source_key,status,last_checked_at,records_seen,error_message FROM source_health`;
       const sourceHealth = Object.fromEntries(health.map((row) => [row.source_key, row.status]));
+      const sourceDetails = Object.fromEntries(health.map((row) => [row.source_key, { recordsSeen: row.records_seen, lastCheckedAt: row.last_checked_at, error: row.error_message }]));
       return NextResponse.json({
         status: health.length > 0 && Object.values(sourceHealth).every((v) => v === "online") ? "live" : "partial",
         language, publicationPolicy: "Incidents are published after explicit affected-organization confirmation or two independent publisher ownership groups corroborate the same Canadian organization. Unverified claims remain pending; advisories and vulnerabilities are separate record types.",
         generatedAt: new Date().toISOString(),
         lastCheckedAt: health.length ? new Date(Math.max(...health.map((row) => new Date(row.last_checked_at as string).getTime()))).toISOString() : null,
-        sourceHealth, count: combinedItems.length, items: combinedItems
+        sourceHealth, sourceDetails, count: combinedItems.length, items: combinedItems
       }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" } });
     } catch {
       // During initial database provisioning, keep the public feed available from source APIs.
