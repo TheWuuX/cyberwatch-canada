@@ -37,11 +37,11 @@ const QUEBEC_OFFICIAL_DISCLOSURES = [
     sourceName: "Commission de la construction du Québec",
     organization: "Commission de la construction du Québec",
     title: "CCQ computer security incident — August 2026",
-    url: "https://www.ccq.org/en/Incident/Incident-securite-informatique-aout-2026",
+    url: "https://www.ccq.org/fr-CA/Incident/Incident-de-cybersecurite-aout-2026",
     incidentDate: "2026-08-24",
     locationName: "Québec",
     locationPrecision: "province" as const,
-    terms: /cyberattack|cyber.?attack|data theft|personal information.*stolen/i
+    terms: /cyberattaque|cyber.?attack|vol(?:é|és|ées) des renseignements|data theft|personal information.*stolen/i
   },
   {
     key: "quebec-energir-2026",
