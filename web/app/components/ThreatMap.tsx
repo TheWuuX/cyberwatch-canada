@@ -92,7 +92,8 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
           .pointLat((item: MapItem) => item.latitude ?? 0)
           .pointLng((item: MapItem) => item.longitude ?? 0)
           .pointColor(() => "#78e0c1").pointAltitude(0.025).pointRadius(0.28)
-          .pointLabel((item: MapItem) => `<div style="color:#edf3f8"><strong>${escapeHtml(item.title)}</strong><br/>${escapeHtml(item.location ?? item.region)}<br/><small>Victim / target location · ${escapeHtml(item.source)}</small></div>`)\n          .pointOfView({ lat: 56, lng: -96, altitude: 1.75 }, 0)
+          .pointLabel((item: MapItem) => `<div style="color:#edf3f8"><strong>${escapeHtml(item.title)}</strong><br/>${escapeHtml(item.location ?? item.region)}<br/><small>Victim / target location · ${escapeHtml(item.source)}</small></div>`)
+          .pointOfView({ lat: 56, lng: -96, altitude: 1.75 }, 0)
           .onPointClick((item: MapItem) => {
             if (item.url && /^https?:\/\//i.test(item.url)) window.open(item.url, "_blank", "noopener,noreferrer");
           });
