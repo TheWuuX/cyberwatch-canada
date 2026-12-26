@@ -242,3 +242,5 @@ button,a{font:inherit}
 .cw-map-incident-list small{color:#7f9caf;font-size:8px}
 @media(max-width:1100px){.cw-canada-map-layout{grid-template-columns:1fr}.cw-province-grid{grid-template-rows:repeat(4,minmax(54px,auto))}}
 @media(max-width:560px){.cw-canada-map{padding:0 10px 12px}.cw-canada-map-layout{gap:9px}.cw-province-map,.cw-map-detail{padding:10px}.cw-province-grid{grid-template-rows:repeat(4,minmax(45px,auto));gap:3px}.cw-province-grid button strong{font-size:12px}.cw-province-grid button small{font-size:6px}.cw-infrastructure-grid{grid-template-columns:1fr}.cw-map-toolbar button{flex:1;justify-content:center;padding:8px 5px;font-size:9px}.cw-map-toolbar button svg{display:none}}
+
+.cw-map-detail-subtitle{margin:0 0 7px;color:#e2f0f8;font:600 12px "Space Grotesk",sans-serif}
