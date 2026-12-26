@@ -8,7 +8,7 @@ export const revalidate = 300;
 // uncorroborated claims are never returned by this endpoint.
 export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  if (!/^\\d+$/.test(id)) return NextResponse.json({ status: "not_found" }, { status: 404 });
+  if (!/^[0-9]+$/.test(id)) return NextResponse.json({ status: "not_found" }, { status: 404 });
   if (!process.env.DATABASE_URL) return NextResponse.json({ status: "unavailable" }, { status: 503 });
 
   try {
