@@ -110,12 +110,8 @@ export async function GET(request: NextRequest) {
         'corroborated-incident' AS verification, 'Independent corroborating sources' AS source,
         'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.latitude, c.longitude
         FROM incident_candidates c
-        WHERE c.status='verified' AND c.location_role='victim'
+        WHERE c.status='verified'
           AND c.incident_date >= NOW() - INTERVAL '6 months'
-          AND c.latitude IS NOT NULL AND c.longitude IS NOT NULL
-          AND c.location_name IS NOT NULL
-          AND EXISTS (SELECT 1 FROM incident_evidence e
-            WHERE e.candidate_id=c.id AND e.evidence_kind='location_confirmation')
           AND (SELECT COUNT(DISTINCT COALESCE(e.owner_group,r.owner_group)) FROM incident_evidence e
             LEFT JOIN incident_source_registry r ON r.source_key=e.source_key
             WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE
