@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowUpRight, Bell, CheckCircle2, Clock3, Globe2, LoaderCircle, RefreshCw, ShieldCheck, Siren } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpRight, Bell, CheckCircle2, Clock3, Globe2, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin } from "lucide-react";
+import ThreatMap from "./components/ThreatMap";
 
 type FeedItem = {
   id: string; title: string; summary: string; url: string; publishedAt: string | null;
@@ -21,6 +22,7 @@ const copy = {
     live: "Live source checks", partial: "Partial source availability", loading: "Connecting to official sources…",
     coverage: "WHAT WE MONITOR", coverageTitle: "One national picture.", coverageDesc: "Coverage areas for the public threat feed.",
     categories: ["Ransomware", "Phishing & fraud", "Critical infrastructure", "Vulnerabilities", "AI-enabled threats", "Quebec watch"],
+    mapEyebrow: "GEOGRAPHIC VIEW", mapTitle: "Threat activity map", mapDesc: "Mapped records appear only when a source provides a usable location. Advisories without a verified incident location are not assigned invented coordinates.", mapEmpty: "No source-verified locations to plot yet.", mapCount: "mapped records", mapNote: "The current feeds mainly contain advisories and vulnerability notices, not confirmed incident locations.",
     latest: "LATEST REPORTS", feedTitle: "Threat intelligence feed", refresh: "Refresh",
     all: "All records", canada: "Canada", vulnerabilities: "Exploited vulnerabilities",
     empty: "No records returned by the connected sources.", emptyDesc: "This does not mean there are no threats. Check source health and try again.",
@@ -42,6 +44,7 @@ const copy = {
     live: "Sources vérifiées en direct", partial: "Disponibilité partielle des sources", loading: "Connexion aux sources officielles…",
     coverage: "CE QUE NOUS SURVEILLONS", coverageTitle: "Une vue nationale.", coverageDesc: "Domaines couverts par le fil public de menaces.",
     categories: ["Rançongiciels", "Hameçonnage et fraude", "Infrastructures essentielles", "Vulnérabilités", "Menaces liées à l’IA", "Veille Québec"],
+    mapEyebrow: "VUE GÉOGRAPHIQUE", mapTitle: "Carte des activités de menace", mapDesc: "Les dossiers sont affichés uniquement lorsqu’une source fournit un emplacement exploitable. Aucun avis sans lieu d’incident vérifié ne reçoit de coordonnées inventées.", mapEmpty: "Aucun emplacement vérifié par une source à afficher pour le moment.", mapCount: "dossiers cartographiés", mapNote: "Les flux actuels contiennent surtout des avis et des vulnérabilités, et non des lieux d’incidents confirmés.",
     latest: "DERNIERS RAPPORTS", feedTitle: "Fil de renseignement sur les menaces", refresh: "Actualiser",
     all: "Tous les dossiers", canada: "Canada", vulnerabilities: "Vulnérabilités exploitées",
     empty: "Aucun dossier retourné par les sources connectées.", emptyDesc: "Cela ne signifie pas qu’il n’y a aucune menace. Vérifiez l’état des sources et réessayez.",
@@ -95,7 +98,7 @@ export default function Home() {
     <main className="shell">
       <header className="topbar">
         <a className="brand" href="#"><span className="brand-mark"><ShieldCheck size={22} /></span><span>CYBERWATCH <b>CANADA</b></span></a>
-        <nav><a href="#feed">{t.navFeed}</a><a href="#coverage">{t.navCoverage}</a><a href="#about">{t.navAbout}</a></nav>
+        <nav><a href="#feed">{t.navFeed}</a><a href="#map">{language === "fr" ? "Carte" : "Map"}</a><a href="#coverage">{t.navCoverage}</a><a href="#about">{t.navAbout}</a></nav>
         <div className="top-actions">
           <button className="language" onClick={() => setLanguage(language === "en" ? "fr" : "en")} aria-label="Switch language">{language === "en" ? "FR" : "EN"}</button>
           <span className="status"><i /> {t.status}</span>
@@ -114,6 +117,12 @@ export default function Home() {
         <div><span className="metric-label">{t.tracking}</span><strong>{loading ? t.loading : feed?.status === "live" ? t.live : feed?.status === "partial" ? t.partial : t.unavailable}</strong><small>{loading ? "…" : totalSources ? `${onlineSources}/${totalSources} sources online` : t.unavailable}</small></div>
         <div><span className="metric-label">{t.records}</span><strong>{feed?.count ?? "—"}</strong><small>{t.official}</small></div>
         <div><span className="metric-label">{t.checked}</span><strong>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>{feed ? "UTC" : t.unavailable}</small></div>
+      </section>
+
+      <section id="map" className="map-section">
+        <div className="section-heading"><div><div className="eyebrow"><MapPin size={13} /> {t.mapEyebrow}</div><h2>{t.mapTitle}</h2></div><p>{t.mapDesc}</p></div>
+        <ThreatMap items={feed?.items ?? []} language={language} />
+        <p className="map-note">{t.mapNote}</p>
       </section>
 
       <section id="coverage" className="section">
