@@ -55,7 +55,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
     return items.filter((item) => {
       const incidentDate = item.publishedAt ? new Date(item.publishedAt) : null;
-      return item.verification === "corroborated-incident" && item.locationRole === "victim" &&
+      return (item.verification === "confirmed-incident" || item.verification === "corroborated-incident") && item.locationRole === "victim" &&
     incidentDate !== null && Number.isFinite(incidentDate.getTime()) && incidentDate >= sixMonthsAgo &&
     typeof item.latitude === "number" && Number.isFinite(item.latitude) &&
     typeof item.longitude === "number" && Number.isFinite(item.longitude) &&
