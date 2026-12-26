@@ -19,13 +19,19 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
   const globeRef = useRef<any>(null);
   const [globeReady, setGlobeReady] = useState(false);
   const [globeError, setGlobeError] = useState(false);
-  const mappedItems = useMemo(() => items.filter((item) =>
-    item.verification === "corroborated-incident" &&
+  const mappedItems = useMemo(() => {
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    return items.filter((item) => {
+      const incidentDate = item.publishedAt ? new Date(item.publishedAt) : null;
+      return item.verification === "corroborated-incident" &&
+    incidentDate !== null && Number.isFinite(incidentDate.getTime()) && incidentDate >= sixMonthsAgo &&
     typeof item.latitude === "number" && Number.isFinite(item.latitude) &&
     typeof item.longitude === "number" && Number.isFinite(item.longitude) &&
     item.latitude >= -90 && item.latitude <= 90 &&
-    item.longitude >= -180 && item.longitude <= 180
-  ), [items]);
+    item.longitude >= -180 && item.longitude <= 180;
+    });
+  }, [items]);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,7 +117,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
     <div className="globe-frame">
       <div ref={globeElement} className="threat-globe" role="img" aria-label={language === "fr" ? "Globe interactif des cybermenaces avec les emplacements vérifiés" : "Interactive cyber threat globe with verified locations"} />
       {globeReady && mappedItems.length === 0 && (
-        <div className="globe-empty">{language === "fr" ? "Aucun emplacement d’incident vérifié à afficher pour le moment." : "No source-verified incident locations to plot yet."}</div>
+        <div className="globe-empty">{language === "fr" ? "Aucun emplacement d’incident corroboré des six derniers mois à afficher." : "No corroborated incident locations from the past six months to plot yet."}</div>
       )}
       {globeError && <div className="globe-empty">{language === "fr" ? "Le globe interactif est temporairement indisponible." : "The interactive globe is temporarily unavailable."}</div>}
       <div className="globe-legend">
