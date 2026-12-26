@@ -117,7 +117,7 @@ async function discoverAlbertaBreachDecisions() {
   });
   if (!response.ok) throw new Error(`Alberta OIPC HTTP ${response.status}`);
   const html = await response.text();
-  const found: Array<{ key: string; organization: string; title: string; summary: string; url: string; incidentType: string }> = [];
+  const found: Array<{ key: string; organization: string; title: string; summary: string; url: string; incidentType: string; incidentDate: string }> = [];
   for (const rowMatch of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
     const row = rowMatch[1];
     const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
@@ -133,7 +133,7 @@ async function discoverAlbertaBreachDecisions() {
       : /phishing/i.test(summary) ? "phishing"
       : /credential stuffing/i.test(summary) ? "credential-stuffing" : "data-breach";
     found.push({ key: `alberta-oipc:${decisionId}`, organization, title: `${organization} — ${decisionId}`,
-      summary, url, incidentType });
+      summary, url, incidentType, incidentDate });
   }
   return found;
 }
@@ -474,8 +474,8 @@ export async function GET(request: NextRequest) {
       const discoveries = await discoverAlbertaBreachDecisions();
       for (const item of discoveries) {
         const candidate = await sql`INSERT INTO incident_candidates
-          (canonical_key,organization_name,incident_title,incident_summary,incident_type,status,confidence_score)
-          VALUES (${item.key},${item.organization},${item.title},${item.summary},${item.incidentType},'pending',35)
+          (canonical_key,organization_name,incident_title,incident_summary,incident_type,incident_date,status,confidence_score)
+          VALUES (${item.key},${item.organization},${item.title},${item.summary},${item.incidentType},${item.incidentDate}::timestamptz,'pending',35)
           ON CONFLICT (canonical_key) DO UPDATE SET
             organization_name=EXCLUDED.organization_name,incident_title=EXCLUDED.incident_title,
             incident_summary=EXCLUDED.incident_summary,incident_type=EXCLUDED.incident_type,
