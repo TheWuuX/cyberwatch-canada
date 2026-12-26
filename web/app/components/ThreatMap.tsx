@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 type MapItem = {
   id: string; title: string; summary: string; url: string; source: string;
-  category: string; region: string; publishedAt: string | null; verification?: string;
+  category: string; region: string; publishedAt: string | null; verification?: string; locationRole?: string | null;
   latitude?: number | null; longitude?: number | null; location?: string | null;
 };
 
@@ -24,7 +24,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
     return items.filter((item) => {
       const incidentDate = item.publishedAt ? new Date(item.publishedAt) : null;
-      return item.verification === "corroborated-incident" &&
+      return item.verification === "corroborated-incident" && item.locationRole === "victim_target" &&
     incidentDate !== null && Number.isFinite(incidentDate.getTime()) && incidentDate >= sixMonthsAgo &&
     typeof item.latitude === "number" && Number.isFinite(item.latitude) &&
     typeof item.longitude === "number" && Number.isFinite(item.longitude) &&
