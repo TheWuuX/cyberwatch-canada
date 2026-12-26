@@ -3,6 +3,29 @@
 ## Product mandate
 CyberWatch Canada is a public-facing, informational and educational cyber observatory. It is not an operational intelligence platform, incident-response service, command-and-control system, private institutional portal, scanning service or surveillance product.
 
+## Production progress — 26 December 2026
+
+### Shipped
+- Eight-destination public observatory navigation hub.
+- Bilingual interactive cybersecurity learning lab.
+- Public education and trust/transparency sections.
+- Searchable public archive backed by connected public records.
+- Archive filters for record type and publication year.
+- Public archive CSV export for the currently filtered results.
+- Publication-year timeline and record-type breakdown, explicitly labelled as public-record counts rather than attack counts.
+
+### Verified in production
+- Archive API returns HTTP 200 and source-linked records with a publication policy.
+- Archive search returns a matching source-linked vulnerability record for a CVE identifier.
+- Archive filters, publication-year timeline and CSV export control are visible and enabled.
+- Latest production deployment: `91d6bb04-2371-4488-8cb3-ad059c713bcc`.
+
+### Next build increment
+- Public incident detail pages with event chronology and source evidence.
+- Evidence provenance and correction history for each public record.
+- Confidence-aware relationship explorer, but only where source-supported links exist.
+- Interactive globe history controls connected to the public archive.
+
 ## Non-negotiable publishing principles
 - Publish verified public incidents and official advisories with source links and clear timestamps.
 - Keep advisories, vulnerabilities, confirmed incidents, emerging signals and analysis as distinct record types.
