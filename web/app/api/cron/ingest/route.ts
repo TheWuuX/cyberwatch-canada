@@ -139,11 +139,11 @@ function rssValue(block:string, name:string) {
   return m ? xmlText(m[1].replace(/^<!\[CDATA\[|\]\]>$/g,"").replace(/<[^>]+>/g," ").trim()) : "";
 }
 function rssLink(block:string) {
-  const atom=block.match(/<link\\b[^>]*href=["']([^"']+)["'][^>]*\\/?\\s*>/i);
+  const atom=block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i);
   return atom?.[1] || rssValue(block,"link");
 }
 function normalizedKey(value:string) {
-  return value.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100);
 }
 function inferOrganization(text:string) {
@@ -161,7 +161,7 @@ async function discoverCanadianNews() {
     const response=await fetch(source.url,{cache:"no-store",headers:{"user-agent":"CyberWatchCanada/1.0 (+https://cyberwatch-canada-web-production.up.railway.app)","accept":"application/rss+xml, application/xml, text/xml"}});
     if(!response.ok)throw new Error(`${source.key} HTTP ${response.status}`);
     const xml=await response.text();
-    const blocks=[...xml.matchAll(/<(?:item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:item|entry)>/gi)].map(m=>m[1]);
+    const blocks=[...xml.matchAll(/<(?:item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/(?:item|entry)>/gi)].map(m=>m[1]);
     const articles=[];
     for(const block of blocks){
       const title=rssValue(block,"title");
