@@ -243,8 +243,9 @@ async function discoverCanadianNews() {
       const organization=inferOrganization(title+" "+description);
       if(!organization)continue;
       const identity=organization?normalizedKey(organization):normalizedKey(title);
+      const evidenceKind = CONTRADICTION_TERMS.test(combined) ? "contradiction" : CLAIM_ONLY_TERMS.test(combined) ? "claim_only" : "incident_confirmation";
       articles.push({title,summary:description.slice(0,1800),url,publishedAt:date.toISOString(),organization,
-        canonicalKey:"news:"+identity,source});
+        canonicalKey:"news:"+identity,source,evidenceKind});
     }
     return {source,articles};
   }));
@@ -436,7 +437,8 @@ export async function GET(request: NextRequest) {
       WHERE c.status IN ('pending','corroborating')
         AND EXISTS (SELECT 1 FROM incident_evidence e
           WHERE e.candidate_id=c.id AND e.source_type='affected_organization'
-            AND e.evidence_kind='incident_confirmation' AND e.independent_of_primary=FALSE)`;
+            AND e.evidence_kind='incident_confirmation' AND e.independent_of_primary=FALSE)
+        AND NOT EXISTS (SELECT 1 FROM incident_evidence x WHERE x.candidate_id=c.id AND x.evidence_kind='contradiction')`;
     // Federal OPC news releases are authoritative incident disclosures and investigation notices.
     try {
       const discoveries = await discoverOpcCanadaIncidents();
@@ -550,7 +552,8 @@ export async function GET(request: NextRequest) {
         AND (SELECT COUNT(DISTINCT e.owner_group) FROM incident_evidence e
           WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE
             AND e.evidence_kind='incident_confirmation' AND e.source_type='reputable_news'
-            AND e.owner_group IS NOT NULL)>=2`;
+            AND e.owner_group IS NOT NULL)>=2
+        AND NOT EXISTS (SELECT 1 FROM incident_evidence x WHERE x.candidate_id=c.id AND x.evidence_kind='contradiction')`;
 
     // Corroborate primary disclosures with independent publishers and public records.
     const corroborationResults=await discoverQuebecCorroboration();
@@ -583,7 +586,8 @@ export async function GET(request: NextRequest) {
     await sql`UPDATE incident_candidates c SET status='verified',published_at=COALESCE(c.published_at,NOW()),updated_at=NOW()
       WHERE c.canonical_key IN ('quebec-ccq-2026','quebec-energir-2026')
       AND (SELECT COUNT(DISTINCT e.owner_group) FROM incident_evidence e WHERE e.candidate_id=c.id
-        AND e.independent_of_primary=TRUE AND e.evidence_kind='incident_confirmation' AND e.owner_group IS NOT NULL)>=2`;
+        AND e.independent_of_primary=TRUE AND e.evidence_kind='incident_confirmation' AND e.owner_group IS NOT NULL)>=2
+      AND NOT EXISTS (SELECT 1 FROM incident_evidence x WHERE x.candidate_id=c.id AND x.evidence_kind='contradiction')`;
     // Alberta OIPC decisions are official discovery evidence. Keep each result pending:
     // one regulator publication alone is not sufficient for automatic publication or map placement.
     try {
@@ -660,7 +664,8 @@ export async function GET(request: NextRequest) {
       WHERE c.status IN ('pending','corroborating')
         AND EXISTS (SELECT 1 FROM incident_evidence e
           WHERE e.candidate_id=c.id AND e.source_type IN ('affected_organization','privacy_regulator','government')
-            AND e.evidence_kind='incident_confirmation' AND e.independent_of_primary=FALSE)`;
+            AND e.evidence_kind='incident_confirmation' AND e.independent_of_primary=FALSE)
+        AND NOT EXISTS (SELECT 1 FROM incident_evidence x WHERE x.candidate_id=c.id AND x.evidence_kind='contradiction')`;
     const status = errors === 0 ? "success" : errors === sources.length ? "failed" : "partial";
     await sql`UPDATE ingestion_runs SET finished_at=NOW(),status=${status},inserted_count=${inserted},
       updated_count=${updated},error_count=${errors},details=${JSON.stringify(details)}::jsonb WHERE id=${runId}`;
