@@ -111,6 +111,28 @@ function extractRecentIncidentDate(summary: string): string | null {
   if (!date || !Number.isFinite(date.getTime()) || date < cutoff || date > new Date(Date.now() + 86400000)) return null;
   return date.toISOString();
 }
+async function discoverOpcCanadaIncidents() {
+  const response = await fetch("https://www.priv.gc.ca/en/opc-news/news-and-announcements/", { cache: "no-store", headers: { "user-agent": "CyberWatchCanada/1.0" } });
+  if (!response.ok) throw new Error(`Federal OPC HTTP ${response.status}`);
+  const html = await response.text();
+  const found: Array<{key:string; organization:string; title:string; summary:string; url:string; reportedAt:string; incidentType:string}> = [];
+  for (const match of html.matchAll(/<a\\b[^>]*href=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)) {
+    const title = htmlText(match[2]);
+    if (!title || !/cyber.?attack|cyber.?incident|ransomware|data breach|hacked|unauthori[sz]ed access/i.test(title)) continue;
+    const start = match.index ?? 0;
+    const context = htmlText(html.slice(start, Math.min(html.length, start + 5000)));
+    if (!/cyber.?attack|cyber.?incident|ransomware|data breach|hacked|unauthori[sz]ed access/i.test(context)) continue;
+    const reportedAt = extractRecentIncidentDate(context);
+    if (!reportedAt) continue;
+    const organization = inferOrganization(title + " " + context);
+    if (!organization) continue;
+    const url = new URL(match[1], "https://www.priv.gc.ca").toString();
+    const incidentType = /ransomware/i.test(context) ? "ransomware" : /phishing/i.test(context) ? "phishing" : "data-breach";
+    const key = "opc-canada:" + normalizedKey(organization) + ":" + reportedAt.slice(0,7);
+    found.push({key,organization,title,summary:context.slice(0,2200),url,reportedAt,incidentType});
+  }
+  return [...new Map(found.map(item => [item.key,item])).values()];
+}
 async function discoverOntarioIpcIncidents() {
   const response = await fetch("https://www.ipc.on.ca/en/whats-new", { cache: "no-store", headers: { "user-agent": "CyberWatchCanada/1.0" } });
   if (!response.ok) throw new Error(`Ontario IPC HTTP ${response.status}`);
@@ -192,7 +214,7 @@ function inferOrganization(text:string) {
     /((?:Government|City|Town|Municipality|County|Regional Municipality) of [A-Z][A-Za-z'’.-]+(?: [A-Z][A-Za-z'’.-]+){0,3})/,
     /((?:Alberta|Ontario|Quebec|Québec|British Columbia|Manitoba|Saskatchewan|Nova Scotia|New Brunswick|Newfoundland and Labrador|Prince Edward Island) government|Government of Canada)/i,
     /([A-Z][A-Za-z&'’.-]+(?: [A-Z][A-Za-z&'’.-]+){0,4} (?:University|College|Hospital|Airlines|Bank|Energy|Telecom|Communications|Health|Insurance|Services|Municipality|Police))/,
-    /(Canadian Blood Services|Global Affairs Canada|Interac|Énergir|Energir|Pacific Blue Cross|FreshBooks|Indigo|Flair Airlines|PointClickCare|Staples Canada|Rogers Communications|Canadian Tire|Shopify|McMaster University|Government of Alberta|Government of Ontario|Government of Quebec|Government of British Columbia|Government of Canada|City of Toronto|City of Ottawa|City of Calgary|City of Vancouver)/i
+    /(Canadian Blood Services|Global Affairs Canada|Interac|Énergir|Energir|Pacific Blue Cross|FreshBooks|Indigo|Flair Airlines|PointClickCare|Staples Canada|Rogers Communications|Canadian Tire|Shopify|McMaster University|Government of Alberta|Government of Ontario|Government of Quebec|Government of British Columbia|Government of Canada|City of Toronto|City of Ottawa|City of Calgary|City of Vancouver|Bell Canada|PowerSchool|IDScan\\.net)/i
   ];
   for(const pattern of patterns){const m=text.match(pattern);if(m?.[1])return m[1].trim();}
   return null;
@@ -338,6 +360,11 @@ export async function GET(request: NextRequest) {
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
       discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes`;
   await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes)
+    VALUES ('opc-canada','Office of the Privacy Commissioner of Canada','privacy_regulator','https://www.priv.gc.ca/en/opc-news/news-and-announcements/',
+      'Federal privacy regulator releases; only explicit cyber incidents are ingested.')
+    ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
+      discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes,enabled=TRUE`;
+  await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes)
     VALUES ('ipc-ontario','Information and Privacy Commissioner of Ontario','privacy_regulator','https://www.ipc.on.ca/en/whats-new',
       'Official Ontario privacy regulator disclosures; only explicit cyber incidents are ingested.')
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
@@ -406,6 +433,34 @@ export async function GET(request: NextRequest) {
         AND EXISTS (SELECT 1 FROM incident_evidence e
           WHERE e.candidate_id=c.id AND e.source_type='affected_organization'
             AND e.evidence_kind='incident_confirmation' AND e.independent_of_primary=FALSE)`;
+    // Federal OPC news releases are authoritative incident disclosures and investigation notices.
+    try {
+      const discoveries = await discoverOpcCanadaIncidents();
+      for (const item of discoveries) {
+        const candidate = await sql`INSERT INTO incident_candidates
+          (canonical_key,organization_name,incident_title,incident_summary,incident_type,reported_at,status,confidence_score)
+          VALUES (${item.key},${item.organization},${item.title},${item.summary},${item.incidentType},${item.reportedAt}::timestamptz,'pending',75)
+          ON CONFLICT (canonical_key) DO UPDATE SET organization_name=EXCLUDED.organization_name,
+            incident_title=EXCLUDED.incident_title,incident_summary=EXCLUDED.incident_summary,
+            reported_at=EXCLUDED.reported_at,updated_at=NOW() RETURNING id`;
+        await sql`INSERT INTO incident_evidence
+          (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,published_at,independent_of_primary,owner_group)
+          VALUES (${candidate[0].id},'opc-canada','Office of the Privacy Commissioner of Canada',
+            ${item.url},'privacy_regulator','incident_confirmation',${item.summary},${item.reportedAt}::timestamptz,FALSE,'opc-canada')
+          ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,
+            published_at=EXCLUDED.published_at,retrieved_at=NOW(),independent_of_primary=FALSE`;
+      }
+      await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
+        VALUES ('opc-canada','Office of the Privacy Commissioner of Canada','online',NOW(),NOW(),${discoveries.length},NULL)
+        ON CONFLICT (source_key) DO UPDATE SET status='online',last_checked_at=NOW(),last_success_at=NOW(),
+          records_seen=EXCLUDED.records_seen,error_message=NULL`;
+      details['opc-canada'] = `${discoveries.length} official federal cyber incident disclosures screened`;
+    } catch (error) {
+      errors++; details['opc-canada'] = String(error).slice(0,400);
+      await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,error_message)
+        VALUES ('opc-canada','Office of the Privacy Commissioner of Canada','unavailable',NOW(),${details['opc-canada']})
+        ON CONFLICT (source_key) DO UPDATE SET status='unavailable',last_checked_at=NOW(),error_message=EXCLUDED.error_message`;
+    }
     // Ontario IPC publishes official case summaries, including confirmed ransomware and cyber incidents.
     try {
       const discoveries = await discoverOntarioIpcIncidents();
