@@ -244,3 +244,42 @@ button,a{font:inherit}
 @media(max-width:560px){.cw-canada-map{padding:0 10px 12px}.cw-canada-map-layout{gap:9px}.cw-province-map,.cw-map-detail{padding:10px}.cw-province-grid{grid-template-rows:repeat(4,minmax(45px,auto));gap:3px}.cw-province-grid button strong{font-size:12px}.cw-province-grid button small{font-size:6px}.cw-infrastructure-grid{grid-template-columns:1fr}.cw-map-toolbar button{flex:1;justify-content:center;padding:8px 5px;font-size:9px}.cw-map-toolbar button svg{display:none}}
 
 .cw-map-detail-subtitle{margin:0 0 7px;color:#e2f0f8;font:600 12px "Space Grotesk",sans-serif}
+
+/* Intelligence foundation: source health, evidence and ingestion operations */
+.cw-intel-ops{margin:0 0 14px;padding:17px;border:1px solid #34465d;border-radius:8px;background:linear-gradient(145deg,#172337,#0b1522);box-shadow:0 10px 28px rgba(0,0,0,.16)}
+.cw-intel-ops-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+.cw-intel-ops-head h2{margin:5px 0;color:#edf7fc;font:600 19px 'Space Grotesk',sans-serif}
+.cw-intel-ops-head p{margin:0;color:#8da6b9;font-size:10px;line-height:1.5}
+.cw-intel-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.cw-intel-kpis article{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px;border:1px solid #29445c;border-radius:6px;background:#0b1928}
+.cw-intel-kpis article span{color:#9ab0c0;font-size:9px}
+.cw-intel-kpis article strong{color:#fff;font:600 24px 'Space Grotesk',sans-serif}
+.cw-intel-kpis article small{color:#7792a7;font-size:8px;line-height:1.4}
+.cw-intel-columns{display:grid;grid-template-columns:1.2fr 1fr;gap:9px}
+.cw-intel-subpanel{min-width:0;padding:12px;border:1px solid #29445c;border-radius:6px;background:#0a1725}
+.cw-intel-subhead{display:flex;align-items:center;gap:7px;margin-bottom:9px;color:#8fe0ca}
+.cw-intel-subhead strong{color:#e5f1f8;font:600 12px 'Space Grotesk',sans-serif}
+.cw-intel-subhead span{margin-left:auto;color:#80a0b5;font:8px 'DM Mono',monospace}
+.cw-intel-source-list{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.cw-intel-source{display:flex;align-items:flex-start;gap:7px;min-width:0;padding:7px 0;border-top:1px solid #1a3347}
+.cw-intel-source>span,.cw-intel-run-status>span{width:7px;height:7px;flex:none;margin-top:3px;border-radius:50%;background:#f2ad64}
+.cw-intel-source>span.good,.cw-intel-run-status>span.good{background:#67dabb;box-shadow:0 0 7px #67dabb}
+.cw-intel-source>span.bad,.cw-intel-run-status>span.warn{background:#ff8c83}
+.cw-intel-source div{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px}
+.cw-intel-source strong{overflow:hidden;color:#c7d9e5;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.cw-intel-source small{overflow:hidden;color:#7e99ac;font-size:7px;line-height:1.4;text-overflow:ellipsis}
+.cw-intel-source em{color:#82ddc4;font:7px 'DM Mono',monospace;font-style:normal}
+.cw-intel-source em:last-child{white-space:nowrap}
+.cw-intel-run-status{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #5b4b31;border-radius:5px;background:#211d17}
+.cw-intel-run-status strong{color:#f0c77f;font:8px 'DM Mono',monospace}
+.cw-intel-run-status small{margin-left:auto;color:#a38f6b;font-size:8px}
+.cw-intel-run-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:9px 0}
+.cw-intel-run-grid span{padding:8px;border:1px solid #263e53;border-radius:4px;color:#8da6b9;font-size:8px}
+.cw-intel-run-grid b{display:block;margin-top:3px;color:#eaf5fb;font:600 16px 'Space Grotesk',sans-serif}
+.cw-intel-muted{color:#8199ab;font-size:9px;line-height:1.5}
+.cw-intel-policy{display:flex;gap:7px;margin-top:10px;padding:9px;border:1px solid #285348;border-radius:5px;background:#102a27;color:#9cdecf;font-size:8px;line-height:1.5}
+.cw-intel-policy svg{flex:none}
+.cw-intel-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;color:#6f899d;font-size:8px}
+.cw-intel-foot span:first-child{display:flex;align-items:center;gap:5px}
+.cw-intel-error{display:flex;gap:8px;padding:10px;border:1px solid #75464a;border-radius:5px;color:#ffaaa5;font-size:10px}
+@media(max-width:700px){.cw-intel-ops{padding:12px}.cw-intel-kpis{grid-template-columns:1fr 1fr}.cw-intel-columns{grid-template-columns:1fr}.cw-intel-source-list{grid-template-columns:1fr 1fr}.cw-intel-foot{flex-direction:column}.cw-intel-ops-head h2{font-size:16px}}
