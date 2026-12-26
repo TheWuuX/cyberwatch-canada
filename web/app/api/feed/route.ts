@@ -107,14 +107,14 @@ export async function GET(request: NextRequest) {
             AND e.independent_of_primary=FALSE
           ORDER BY e.published_at DESC NULLS LAST LIMIT 1
         ), c.location_evidence_url) AS url,
-        COALESCE(c.incident_date,c.reported_at) AS "publishedAt", c.incident_date AS "incidentDate", c.reported_at AS "reportedAt", 'Canadian incident' AS category,
+        COALESCE(c.reported_at,c.incident_date) AS "publishedAt", c.incident_date AS "incidentDate", c.reported_at AS "reportedAt", 'Canadian incident' AS category,
         CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type IN ('affected_organization','privacy_regulator','government') AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN 'confirmed-incident' ELSE 'corroborated-incident' END AS verification,\n        CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type IN ('affected_organization','privacy_regulator','government') AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type='privacy_regulator' AND p.independent_of_primary=FALSE) THEN 'Official privacy regulator disclosure' WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type='government' AND p.independent_of_primary=FALSE) THEN 'Official government confirmation' ELSE 'Affected organization disclosure' END ELSE 'Independent corroborating sources' END AS source,
         'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.latitude, c.longitude
         FROM incident_candidates c
         WHERE c.status='verified'
-          AND COALESCE(c.incident_date,c.reported_at) >= NOW() - INTERVAL '6 months'
+          AND COALESCE(c.reported_at,c.incident_date) >= NOW() - INTERVAL '6 months'
           AND (EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id\n              AND p.source_type IN ('affected_organization','privacy_regulator','government') AND p.evidence_kind='incident_confirmation'\n              AND p.independent_of_primary=FALSE)\n            OR (SELECT COUNT(DISTINCT COALESCE(e.owner_group,r.owner_group)) FROM incident_evidence e\n              LEFT JOIN incident_source_registry r ON r.source_key=e.source_key\n              WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE\n                AND e.evidence_kind='incident_confirmation' AND COALESCE(e.owner_group,r.owner_group) IS NOT NULL) >= 2)
-        ORDER BY COALESCE(c.incident_date,c.reported_at) DESC LIMIT 300`;
+        ORDER BY COALESCE(c.reported_at,c.incident_date) DESC LIMIT 300`;
       const combinedItems = [...verifiedIncidents, ...rows];
       const health = await sql`SELECT source_key,status,last_checked_at,records_seen,error_message FROM source_health`;
       const sourceHealth = Object.fromEntries(health.map((row) => [row.source_key, row.status]));
