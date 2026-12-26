@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AlertTriangle, ArrowUpRight, CheckCircle2, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin, Database, Radio, LockKeyhole, TrendingUp, Landmark, HeartPulse, Building2, Lightbulb, Globe2 } from "lucide-react";
 import ThreatMap from "./components/ThreatMap";
+import IntelligenceHealth from "./components/IntelligenceHealth";
 
 type FeedItem = {
   id: string; title: string; summary: string; url: string; publishedAt: string | null; incidentDate?: string | null; reportedAt?: string | null;
@@ -197,6 +198,8 @@ export default function Home() {
           <article className="cw-metric"><span>KNOWN EXPLOITED VULNERABILITIES</span><strong>{kevCount}</strong><small>CISA KEV catalogue</small><i className="metric-icon"><AlertTriangle size={19}/></i></article>
           <article className="cw-metric"><span>CONNECTED SOURCES</span><strong>{onlineSources}<em>/{totalSources}</em></strong><small>Current source availability</small><i className="metric-icon"><Radio size={19}/></i></article>
         </section>
+
+        <IntelligenceHealth />
 
         <section className="cw-command-grid">
           <aside className="cw-panel cw-national">
