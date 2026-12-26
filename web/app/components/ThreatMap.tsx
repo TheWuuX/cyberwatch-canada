@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 type MapItem = {
   id: string; title: string; summary: string; url: string; source: string;
-  category: string; region: string; publishedAt: string | null; verification?: string; locationRole?: string | null;
+  category: string; region: string; publishedAt: string | null; verification?: string; locationRole?: string | null; locationEvidenceUrl?: string | null;
   latitude?: number | null; longitude?: number | null; location?: string | null;
 };
 
@@ -55,7 +55,9 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
     return items.filter((item) => {
       const incidentDate = item.publishedAt ? new Date(item.publishedAt) : null;
-      return (item.verification === "confirmed-incident" || item.verification === "corroborated-incident") && item.locationRole === "victim" &&
+      return (item.verification === "confirmed-incident" || item.verification === "corroborated-incident") &&
+    (item.locationRole === "victim" || item.locationRole === "target" || item.locationRole === "victim_target") &&
+    typeof item.locationEvidenceUrl === "string" && /^https?:\/\//i.test(item.locationEvidenceUrl) &&
     incidentDate !== null && Number.isFinite(incidentDate.getTime()) && incidentDate >= sixMonthsAgo &&
     typeof item.latitude === "number" && Number.isFinite(item.latitude) &&
     typeof item.longitude === "number" && Number.isFinite(item.longitude) &&
@@ -92,7 +94,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
           .pointLat((item: MapItem) => item.latitude ?? 0)
           .pointLng((item: MapItem) => item.longitude ?? 0)
           .pointColor(() => "#78e0c1").pointAltitude(0.025).pointRadius(0.28)
-          .pointLabel((item: MapItem) => `<div style="color:#edf3f8"><strong>${escapeHtml(item.title)}</strong><br/>${escapeHtml(item.location ?? item.region)}<br/><small>Victim location · ${escapeHtml(item.source)}</small></div>`)
+          .pointLabel((item: MapItem) => `<div style="color:#edf3f8"><strong>${escapeHtml(item.title)}</strong><br/>${escapeHtml(item.location ?? item.region)}<br/><small>${item.locationRole === "target" ? "Target location" : "Victim location"} · ${escapeHtml(item.source)}</small></div>`)
           .pointOfView({ lat: 56, lng: -96, altitude: 1.75 }, 0)
           .onPointClick((item: MapItem) => {
             if (item.url && /^https?:\/\//i.test(item.url)) window.open(item.url, "_blank", "noopener,noreferrer");
