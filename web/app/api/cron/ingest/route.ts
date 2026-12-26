@@ -32,7 +32,7 @@ function link(block: string) {
 
 const QUEBEC_CORROBORATING_SOURCES = [
   { candidateKey:"quebec-ccq-2026",sourceKey:"ccq-985fm",sourceName:"98.5 Montréal (Cogeco Média)",ownerGroup:"cogeco-media",sourceType:"reputable_news",url:"https://www.985fm.ca/audio/799955/vol-de-donnees-de-350-000-travailleurs-de-la-ccq-je-me-sens-responsable",terms:/vol de données|cyberattaque|attaque cybercriminelle|systèmes informatiques.*paralysés/i },
-  { candidateKey:"quebec-ccq-2026",sourceKey:"ccq-class-action-registry",sourceName:"Québec Class Action Registry",ownerGroup:"quebec-court-registry",sourceType:"government",url:"https://www.registredesactionscollectives.quebec/en/Consulter/ApercuDemande?NoDossier=500-06-000070-264",terms:/cyberattack.*August 24, 2026|cyberattack on the Commission de la construction du Québec/i },
+  { candidateKey:"quebec-ccq-2026",sourceKey:"ccq-cybersecurity-news",sourceName:"CybersecurityNews.ca",ownerGroup:"csn-newsroom",sourceType:"reputable_news",url:"https://cybersecuritynews.ca/news/quebec-construction-commission-alert-685000-people-after-cyberattack-data-theft",terms:/cyberattack|data was stolen|personal information was stolen/i },
   { candidateKey:"quebec-energir-2026",sourceKey:"energir-canadian-press",sourceName:"The Canadian Press (via CityNews)",ownerGroup:"the-canadian-press",sourceType:"reputable_news",url:"https://montreal.citynews.ca/2026/12/17/energir-customers-affected-cyberattack/",terms:/cybersecurity incident|cyberattack|100,000.*customer accounts/i },
   { candidateKey:"quebec-energir-2026",sourceKey:"energir-journal-de-quebec",sourceName:"Le Journal de Québec",ownerGroup:"quebecor-media",sourceType:"reputable_news",url:"https://www.journaldequebec.com/2026/12/17/les-donnees-de-100-000-clients-denergir-touchees-par-une-cyberattaque",terms:/cyberattaque|100 000 clients.*touchées|accès non autorisés/i }
 ] as const;
@@ -319,20 +319,31 @@ export async function GET(request: NextRequest) {
 
     // Use verified official HQ addresses only as victim-organization markers, never as incident-site claims.
     for(const location of QUEBEC_VICTIM_HQ_LOCATIONS){
-      const candidate=await sql`SELECT id FROM incident_candidates WHERE canonical_key=${location.candidateKey} LIMIT 1`;
-      if(!candidate.length) continue;
-      const response=await fetch(location.url,{cache:"no-store",headers:{"user-agent":"CyberWatchCanada/1.0"}});
-      if(!response.ok) throw new Error(`${location.sourceKey} HTTP ${response.status}`);
-      const plain=htmlText(await response.text());
-      if(!location.pattern.test(plain)) throw new Error(`${location.sourceKey}: official HQ address not found`);
-      await sql`INSERT INTO incident_evidence
-        (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,independent_of_primary,owner_group)
-        VALUES (${candidate[0].id},${location.sourceKey},${location.sourceName},${location.url},
-          'affected_organization','location_confirmation',${location.location},FALSE,'victim-organization')
-        ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,retrieved_at=NOW()`;
-      await sql`UPDATE incident_candidates SET location_name=${location.location},location_precision='city',
-        location_role='victim_target',latitude=${location.latitude},longitude=${location.longitude},
-        location_evidence_url=${location.url},updated_at=NOW() WHERE id=${candidate[0].id}`;
+      try {
+        const candidate=await sql`SELECT id FROM incident_candidates WHERE canonical_key=${location.candidateKey} LIMIT 1`;
+        if(!candidate.length) continue;
+        const response=await fetch(location.url,{cache:"no-store",headers:{"user-agent":"CyberWatchCanada/1.0"}});
+        if(!response.ok) throw new Error(`${location.sourceKey} HTTP ${response.status}`);
+        const plain=htmlText(await response.text());
+        if(!location.pattern.test(plain)) throw new Error(`${location.sourceKey}: official HQ address not found`);
+        await sql`INSERT INTO incident_evidence
+          (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,independent_of_primary,owner_group)
+          VALUES (${candidate[0].id},${location.sourceKey},${location.sourceName},${location.url},
+            'affected_organization','location_confirmation',${location.location},FALSE,'victim-organization')
+          ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,retrieved_at=NOW()`;
+        await sql`UPDATE incident_candidates SET location_name=${location.location},location_precision='city',
+          location_role='victim_target',latitude=${location.latitude},longitude=${location.longitude},
+          location_evidence_url=${location.url},updated_at=NOW() WHERE id=${candidate[0].id}`;
+        await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
+          VALUES (${location.sourceKey},${location.sourceName},'online',NOW(),NOW(),1,NULL)
+          ON CONFLICT (source_key) DO UPDATE SET status='online',last_checked_at=NOW(),last_success_at=NOW(),records_seen=1,error_message=NULL`;
+      } catch(locationError) {
+        errors++;
+        details[location.sourceKey]=String(locationError).slice(0,400);
+        await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,error_message)
+          VALUES (${location.sourceKey},${location.sourceName},'unavailable',NOW(),${details[location.sourceKey]})
+          ON CONFLICT (source_key) DO UPDATE SET status='unavailable',last_checked_at=NOW(),error_message=EXCLUDED.error_message`;
+      }
     }
     await sql`UPDATE incident_candidates c SET status='verified',published_at=COALESCE(c.published_at,NOW()),updated_at=NOW()
       WHERE c.canonical_key IN ('quebec-ccq-2026','quebec-energir-2026')
