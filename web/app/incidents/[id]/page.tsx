@@ -33,7 +33,7 @@ export default function IncidentProfilePage() {
     summary: "Résumé public", chronology: "Chronologie publique", evidence: "Sources et éléments de preuve",
     noEvidence: "Aucune source publique détaillée n’est disponible pour le moment.",
     incident: "Incident", discovered: "Découvert", reported: "Signalé", source: "Publication de la source", updated: "Dossier mis à jour",
-    location: "Lieu touché documenté", confidence: "Indice interne de confiance", caveat: "Cet indice soutient le processus de vérification; il ne représente pas la gravité de l’incident ni le risque pour le public.",
+    location: "Lieu touché documenté", basis: "Base de vérification",
     independent: "Source indépendante", primary: "Source primaire", sourceDate: "Date de publication non précisée",
     policy: "Méthodologie et limites", language: "English"
   } : {
@@ -43,7 +43,7 @@ export default function IncidentProfilePage() {
     summary: "Public summary", chronology: "Public chronology", evidence: "Sources & supporting evidence",
     noEvidence: "No detailed public source records are available yet.",
     incident: "Incident", discovered: "Discovered", reported: "Reported", source: "Source publication", updated: "Record updated",
-    location: "Documented affected location", confidence: "Internal verification score", caveat: "This score supports the verification process; it is not an incident severity rating or a measure of public risk.",
+    location: "Documented affected location", basis: "Verification basis",
     independent: "Independent source", primary: "Primary source", sourceDate: "Publication date not provided",
     policy: "Methodology & limitations", language: "Français"
   };
@@ -88,7 +88,7 @@ export default function IncidentProfilePage() {
           <h2>{labels.policy}</h2>
           <p>{data.policy}</p>
           <p>{data.incident.verificationBasis === "official-confirmation" ? labels.official : labels.corroborated}</p>
-          <p>{labels.confidence}: {data.incident.confidenceScore}/100. {labels.caveat}</p>
+          <p>{labels.basis}: {data.incident.verificationBasis === "official-confirmation" ? labels.official : labels.corroborated}</p>
         </section>
       </article>}
   </main>;
