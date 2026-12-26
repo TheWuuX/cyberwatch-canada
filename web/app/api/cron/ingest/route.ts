@@ -646,6 +646,13 @@ export async function GET(request: NextRequest) {
         last_checked_at=NOW(),last_success_at=NOW(),records_seen=EXCLUDED.records_seen,error_message=NULL`;
       details[source.key] = `${records.length} records`;
     }
+    // Re-evaluate all primary official disclosures after every source collector has run.
+    await sql`UPDATE incident_candidates c SET status='verified',published_at=COALESCE(c.published_at,NOW()),
+      confidence_score=GREATEST(c.confidence_score,90),updated_at=NOW()
+      WHERE c.status IN ('pending','corroborating')
+        AND EXISTS (SELECT 1 FROM incident_evidence e
+          WHERE e.candidate_id=c.id AND e.source_type IN ('affected_organization','privacy_regulator','government')
+            AND e.evidence_kind='incident_confirmation' AND e.independent_of_primary=FALSE)`;
     const status = errors === 0 ? "success" : errors === sources.length ? "failed" : "partial";
     await sql`UPDATE ingestion_runs SET finished_at=NOW(),status=${status},inserted_count=${inserted},
       updated_count=${updated},error_count=${errors},details=${JSON.stringify(details)}::jsonb WHERE id=${runId}`;
