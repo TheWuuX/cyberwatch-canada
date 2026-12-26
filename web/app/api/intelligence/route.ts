@@ -26,15 +26,16 @@ export async function GET() {
         COUNT(DISTINCT owner_group) FILTER (WHERE independent_of_primary = TRUE AND owner_group IS NOT NULL)::int AS independentPublisherGroups
         FROM incident_evidence`
     ]);
-    const counts = Object.fromEntries(candidateRows.map((row: any) => [row.status, Number(row.count)]));
-    const online = sourceRows.filter((row: any) => row.status === "online" && !row.stale).length;
+    const counts: Record<string, number> = {};
+    for (const row of candidateRows) counts[String(row.status)] = Number(row.count);
+    const online = sourceRows.filter((row) => row.status === "online" && !row.stale).length;
     const total = sourceRows.length;
     const latestRun = runRows[0] ?? null;
     return NextResponse.json({
       status: "ok",
       generatedAt: new Date().toISOString(),
-      candidates: { pending: counts.pending ?? 0, verified: counts.verified ?? 0, rejected: counts.rejected ?? 0, total: Object.values(counts).reduce((sum: number, value: any) => sum + Number(value), 0) },
-      sources: { online, total, stale: sourceRows.filter((row: any) => row.stale).length, unavailable: sourceRows.filter((row: any) => row.status !== "online").length, items: sourceRows },
+      candidates: { pending: counts.pending ?? 0, verified: counts.verified ?? 0, rejected: counts.rejected ?? 0, total: Object.values(counts).reduce((sum, value) => sum + value, 0) },
+      sources: { online, total, stale: sourceRows.filter((row) => row.stale).length, unavailable: sourceRows.filter((row) => row.status !== "online").length, items: sourceRows },
       latestRun,
       recentRuns: runRows,
       evidence: evidenceRows[0] ?? { total: 0, independent: 0, independentPublisherGroups: 0 },
