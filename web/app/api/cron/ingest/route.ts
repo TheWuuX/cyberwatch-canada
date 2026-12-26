@@ -1,0 +1,119 @@
+import { NextRequest, NextResponse } from "next/server";
+import { neon } from "@neondatabase/serverless";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+type FeedItem = {
+  id: string; title: string; summary: string; url: string; publishedAt: string | null;
+  category: "Canadian advisory" | "Known exploited vulnerability";
+  verification: "official-source"; source: string; region: "Canada" | "International";
+};
+
+const CCCS = "https://www.cyber.gc.ca/api/cccs/atom/v1/get?feed=alerts_advisories";
+const KEV = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
+
+function xmlText(value: string) {
+  return value.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+}
+function tag(block: string, name: string) {
+  const match = block.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"));
+  return match ? xmlText(match[1].replace(/<[^>]+>/g, "").trim()) : "";
+}
+function link(block: string) {
+  const links = [...block.matchAll(/<link\b([^>]*)\/?\s*>/gi)];
+  const chosen = links.find((m) => /rel=["']alternate["']/i.test(m[1])) ?? links[0];
+  return xmlText(chosen?.[1].match(/href=["']([^"']+)["']/i)?.[1] ?? "");
+}
+
+async function loadSources() {
+  const outcomes = await Promise.allSettled([
+    (async () => {
+      const r = await fetch(`${CCCS}&lang=en`, { cache: "no-store" });
+      if (!r.ok) throw new Error(`CCCS HTTP ${r.status}`);
+      const xml = await r.text();
+      return [...xml.matchAll(/<entry(?:\s[^>]*)?>([\s\S]*?)<\/entry>/gi)].map((m): FeedItem => {
+        const b = m[1], url = link(b);
+        return { id: tag(b, "id") || url, title: tag(b, "title"), summary: tag(b, "summary") || tag(b, "content"),
+          url, publishedAt: tag(b, "updated") || tag(b, "published") || null,
+          category: "Canadian advisory", verification: "official-source",
+          source: "Canadian Centre for Cyber Security", region: "Canada" };
+      }).filter((x) => x.title && x.url);
+    })(),
+    (async () => {
+      const r = await fetch(KEV, { cache: "no-store" });
+      if (!r.ok) throw new Error(`CISA KEV HTTP ${r.status}`);
+      const data = await r.json();
+      return (data.vulnerabilities ?? []).map((v: {cveID:string;vulnerabilityName:string;shortDescription:string;dateAdded:string}): FeedItem => ({
+        id: v.cveID, title: v.vulnerabilityName || v.cveID, summary: v.shortDescription || "",
+        url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v.cveID)}`,
+        publishedAt: v.dateAdded || null, category: "Known exploited vulnerability",
+        verification: "official-source", source: "CISA Known Exploited Vulnerabilities Catalog", region: "International"
+      }));
+    })()
+  ]);
+  return [
+    { key: "cccs", name: "Canadian Centre for Cyber Security", result: outcomes[0] },
+    { key: "cisa-kev", name: "CISA Known Exploited Vulnerabilities", result: outcomes[1] }
+  ];
+}
+
+export async function GET(request: NextRequest) {
+  const secret = process.env.CRON_SECRET;
+  const authorization = request.headers.get("authorization");
+  if (!secret || authorization !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json({ error: "DATABASE_URL is not configured" }, { status: 503 });
+  }
+
+  const sql = neon(process.env.DATABASE_URL);
+  const run = await sql`INSERT INTO ingestion_runs (status) VALUES ('running') RETURNING id`;
+  const runId = run[0].id as number;
+  let inserted = 0, updated = 0, errors = 0;
+  const details: Record<string, string> = {};
+
+  try {
+    const sources = await loadSources();
+    for (const source of sources) {
+      if (source.result.status === "rejected") {
+        errors++;
+        details[source.key] = String(source.result.reason).slice(0, 500);
+        await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,error_message)
+          VALUES (${source.key},${source.name},'unavailable',NOW(),${details[source.key]})
+          ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,status='unavailable',
+          last_checked_at=NOW(),error_message=EXCLUDED.error_message`;
+        continue;
+      }
+      const records = source.result.value;
+      let sourceInserted = 0;
+      for (const item of records) {
+        const result = await sql`INSERT INTO threat_records
+          (source_key,external_id,title,summary,source_url,source_name,category,verification,region,source_published_at,raw)
+          VALUES (${source.key},${item.id},${item.title},${item.summary},${item.url},${item.source},
+          ${item.category},${item.verification},${item.region},${item.publishedAt},${JSON.stringify(item)}::jsonb)
+          ON CONFLICT (source_key,external_id) DO UPDATE SET title=EXCLUDED.title,summary=EXCLUDED.summary,
+          source_url=EXCLUDED.source_url,source_published_at=EXCLUDED.source_published_at,
+          last_seen_at=NOW(),raw=EXCLUDED.raw
+          RETURNING (xmax = 0) AS inserted`;
+        if (result[0]?.inserted === true) { inserted++; sourceInserted++; } else { updated++; }
+      }
+      await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
+        VALUES (${source.key},${source.name},'online',NOW(),NOW(),${records.length},NULL)
+        ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,status='online',
+        last_checked_at=NOW(),last_success_at=NOW(),records_seen=EXCLUDED.records_seen,error_message=NULL`;
+      details[source.key] = `${records.length} records`;
+    }
+    const status = errors === 0 ? "success" : errors === sources.length ? "failed" : "partial";
+    await sql`UPDATE ingestion_runs SET finished_at=NOW(),status=${status},inserted_count=${inserted},
+      updated_count=${updated},error_count=${errors},details=${JSON.stringify(details)}::jsonb WHERE id=${runId}`;
+    return NextResponse.json({ status, inserted, updated, errors, details, completedAt: new Date().toISOString() });
+  } catch (error) {
+    await sql`UPDATE ingestion_runs SET finished_at=NOW(),status='failed',error_count=error_count+1,
+      details=${JSON.stringify({ fatal: String(error).slice(0, 500) })}::jsonb WHERE id=${runId}`;
+    return NextResponse.json({ status: "failed", error: "Ingestion failed" }, { status: 500 });
+  }
+}
