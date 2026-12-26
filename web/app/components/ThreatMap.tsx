@@ -8,7 +8,37 @@ type MapItem = {
   latitude?: number | null; longitude?: number | null; location?: string | null;
 };
 
-declare global { interface Window { Globe?: (element: HTMLElement) => any } }
+type GlobeControls = {
+  autoRotate: boolean;
+  autoRotateSpeed: number;
+  enableDamping: boolean;
+  dampingFactor: number;
+  minDistance: number;
+  maxDistance: number;
+};
+
+type GlobeApi = {
+  globeImageUrl: (url: string) => GlobeApi;
+  backgroundImageUrl: (url: string) => GlobeApi;
+  backgroundColor: (color: string) => GlobeApi;
+  showAtmosphere: (enabled: boolean) => GlobeApi;
+  atmosphereColor: (color: string) => GlobeApi;
+  atmosphereAltitude: (altitude: number) => GlobeApi;
+  width: (width: number) => GlobeApi;
+  height: (height: number) => GlobeApi;
+  pointsData: (items: MapItem[]) => GlobeApi;
+  pointLat: (accessor: (item: MapItem) => number) => GlobeApi;
+  pointLng: (accessor: (item: MapItem) => number) => GlobeApi;
+  pointColor: (accessor: (item: MapItem) => string) => GlobeApi;
+  pointAltitude: (altitude: number) => GlobeApi;
+  pointRadius: (radius: number) => GlobeApi;
+  pointLabel: (accessor: (item: MapItem) => string) => GlobeApi;
+  onPointClick: (handler: (item: MapItem) => void) => GlobeApi;
+  controls: () => GlobeControls | null;
+  _destructor?: () => void;
+};
+
+declare global { interface Window { Globe?: (element: HTMLElement) => GlobeApi } }
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char
@@ -16,7 +46,7 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) =>
 
 export default function ThreatMap({ items, language }: { items: MapItem[]; language: "en" | "fr" }) {
   const globeElement = useRef<HTMLDivElement>(null);
-  const globeRef = useRef<any>(null);
+  const globeRef = useRef<GlobeApi | null>(null);
   const [globeReady, setGlobeReady] = useState(false);
   const [globeError, setGlobeError] = useState(false);
   const mappedItems = useMemo(() => {
