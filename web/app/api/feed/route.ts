@@ -31,7 +31,7 @@ async function getCccs(): Promise<FeedItem[]> {
   const response = await fetch(CCCS_FEED, { headers: { accept: "application/atom+xml, application/xml" }, next: { revalidate: 900 } });
   if (!response.ok) throw new Error("Canadian Cyber Centre feed unavailable");
   const xml = await response.text();
-  return [...xml.matchAll(/<entry(?:\\s[^>]*)?>([\\s\\S]*?)</entry>/gi)].map((match) => {
+  return [...xml.matchAll(/<entry(?:\s[^>]*)?>([\s\S]*?)<\/entry>/gi)].map((match): FeedItem => {
     const block = match[1];
     const href = block.match(/<link[^>]+href=["']([^"']+)["']/i)?.[1] ?? "";
     const id = tag(block, "id") || href;
@@ -49,7 +49,7 @@ async function getKev(): Promise<FeedItem[]> {
   const data = await response.json();
   return (data.vulnerabilities ?? []).map((v: {
     cveID: string; vulnerabilityName: string; shortDescription: string; dateAdded: string;
-  }) => ({
+  }): FeedItem => ({
     id: v.cveID, title: v.vulnerabilityName || v.cveID, summary: v.shortDescription || "",
     url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
     publishedAt: v.dateAdded || null, category: "Known exploited vulnerability",
