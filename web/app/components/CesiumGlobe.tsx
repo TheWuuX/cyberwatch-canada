@@ -110,7 +110,7 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
       viewer.current?.destroy();
       viewer.current = null;
     };
-  }, []);
+  }, [markers, language]);
 
   return <div className="cw-cesium-wrap">
     <div ref={host} className="cw-cesium-canvas" role="img" aria-label={fr ? "Globe terrestre 3D interactif centré sur le Canada. Faites glisser pour tourner et utilisez la molette pour zoomer." : "Interactive 3D Earth centred on Canada. Drag to rotate and use the wheel to zoom."} />
