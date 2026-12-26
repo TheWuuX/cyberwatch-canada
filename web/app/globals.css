@@ -364,3 +364,7 @@ button,a{font:inherit}
 .cw-centres-feedback{margin:9px 0 0;color:#8de0c7;font-size:9px}
 @media(max-width:850px){.cw-centres-grid{grid-template-columns:1fr}.cw-intelligence-centres{padding:13px}.cw-centres-heading{align-items:flex-start;flex-direction:column}.cw-readiness-list,.cw-observatory-list{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.cw-centre-card{padding:12px}.cw-centre-title h3{font-size:14px}.cw-readiness-list,.cw-observatory-list{grid-template-columns:1fr}.cw-warning-metrics span{font-size:7px}.cw-alert-sector-list{grid-template-columns:1fr 1fr}.cw-readiness-status{align-items:flex-start;flex-direction:column}}
+
+.cw-globe-visual{cursor:grab;touch-action:pan-y}
+.cw-globe-visual:active{cursor:grabbing}
+.cw-globe-svg{transform-origin:50% 50%;transition:transform .12s ease-out;pointer-events:none}
