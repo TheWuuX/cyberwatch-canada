@@ -15,7 +15,9 @@ export async function GET(request: NextRequest) {
   const limit = Math.min(200, Math.max(1, Number(params.get("limit") || 100)));
   try {
     const sql = neon(process.env.DATABASE_URL);
-    await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT CHECK (location_role IN ('victim_target'))`;
+    await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT`;
+    await sql`ALTER TABLE incident_candidates DROP CONSTRAINT IF EXISTS incident_candidates_location_role_check`;
+    await sql`ALTER TABLE incident_candidates ADD CONSTRAINT incident_candidates_location_role_check CHECK (location_role IN ('victim','target','victim_target'))`;
     await sql`ALTER TABLE incident_evidence ADD COLUMN IF NOT EXISTS owner_group TEXT`;
     await sql`ALTER TABLE incident_source_registry ADD COLUMN IF NOT EXISTS owner_group TEXT`;
 
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
           'evidence', e.evidence_kind, 'publishedAt', e.published_at
         )) FILTER (WHERE e.id IS NOT NULL), '[]'::json) AS evidence
       FROM incident_candidates c LEFT JOIN incident_evidence e ON e.candidate_id = c.id
-      WHERE c.status = 'verified' AND c.location_role = 'victim_target' AND c.incident_date >= NOW() - ${interval}::interval
+      WHERE c.status = 'verified' AND c.location_role = 'victim' AND c.incident_date >= NOW() - ${interval}::interval
         AND EXISTS (SELECT 1 FROM incident_evidence loc WHERE loc.candidate_id=c.id AND loc.evidence_kind='location_confirmation')
         AND (SELECT COUNT(DISTINCT COALESCE(x.owner_group,r.owner_group)) FROM incident_evidence x
           LEFT JOIN incident_source_registry r ON r.source_key=x.source_key
@@ -41,7 +43,7 @@ export async function GET(request: NextRequest) {
         AND (${province ?? null}::text IS NULL OR c.location_name ILIKE '%' || ${province ?? null} || '%')
       GROUP BY c.id ORDER BY c.incident_date DESC LIMIT ${limit}
     `;
-    return NextResponse.json({ status: "live", window, count: rows.length, policy: "Only verified incidents with explicitly classified, evidence-backed victim or target locations and at least two independent incident-confirmation sources are returned. Attack-origin locations are never used as victim/target pins.", generatedAt: new Date().toISOString(), incidents: rows }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
+    return NextResponse.json({ status: "live", window, count: rows.length, policy: "Only verified incidents with explicitly classified, evidence-backed victim locations only and at least two independent incident-confirmation sources are returned. Attack-origin locations are never used as victim pins.", generatedAt: new Date().toISOString(), incidents: rows }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
   } catch {
     return NextResponse.json({ status: "unavailable", incidents: [], error: "Incident data could not be queried" }, { status: 503 });
   }
