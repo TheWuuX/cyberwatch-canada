@@ -93,7 +93,7 @@ const OFFICIAL_PRIMARY_DISCLOSURES: OfficialPrimaryDisclosure[] = [
   }
 ];
 
-async function discoverQuebecOfficialDisclosures() {
+async function discoverOfficialPrimaryDisclosures() {
   const results = await Promise.allSettled(OFFICIAL_PRIMARY_DISCLOSURES.map(async (source) => {
     if (source.fetch === false) return { ...source, summary: source.summary ?? "" };
     const response = await fetch(source.url, {
@@ -382,17 +382,22 @@ export async function GET(request: NextRequest) {
     ('oipc-alberta','Office of the Information and Privacy Commissioner of Alberta','privacy_regulator','https://oipc.ab.ca/decisions/breach-notification-decisions/','Published breach decisions; exclude non-cyber privacy events.'),
     ('ccq-official','Commission de la construction du Québec','affected_organization','https://www.ccq.org/fr-CA/Incident/Incident-de-cybersecurite-aout-2026','Official incident notice; primary evidence only, never independent corroboration.'),
     ('energir-official','Énergir','affected_organization','https://energir.com/en/about/media/news/energir-provides-an-update-on-a-cyber-security-incident','Official incident notice; primary evidence only, never independent corroboration.'),
-    ('ipc-ontario','Information and Privacy Commissioner of Ontario','privacy_regulator','https://www.ipc.on.ca/en/cases-of-note','Published case decisions; verify cyber incident details in the primary document.'),
+    ('ipc-ontario-listing','Ontario IPC — What's New listing','privacy_regulator','https://www.ipc.on.ca/en/cases-of-note','Published case decisions; verify cyber incident details in the primary document.'),
     ('cyber-centre','Canadian Centre for Cyber Security','government','https://www.cyber.gc.ca/en/alerts-advisories','Threat advisories are not automatically confirmation of a victim incident.')
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
       discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes`;
+  await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes,owner_group)
+    VALUES ('ipc-ontario','Information and Privacy Commissioner of Ontario','privacy_regulator','https://www.ipc.on.ca/en/cases-of-note',
+      'Official Ontario IPC case reports and published breach letters.', 'ipc-ontario')
+    ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
+      discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes,owner_group=EXCLUDED.owner_group,enabled=TRUE`;
   await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes)
     VALUES ('opc-canada','Office of the Privacy Commissioner of Canada','privacy_regulator','https://www.priv.gc.ca/en/opc-news/news-and-announcements/',
       'Federal privacy regulator releases; only explicit cyber incidents are ingested.')
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
       discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes,enabled=TRUE`;
   await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes)
-    VALUES ('ipc-ontario','Information and Privacy Commissioner of Ontario','privacy_regulator','https://www.ipc.on.ca/en/whats-new',
+    VALUES ('ipc-ontario-listing','Ontario IPC — What's New listing','privacy_regulator','https://www.ipc.on.ca/en/whats-new',
       'Official Ontario privacy regulator disclosures; only explicit cyber incidents are ingested.')
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
       discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes,enabled=TRUE`;
@@ -418,12 +423,12 @@ export async function GET(request: NextRequest) {
 
   try {
     const sources = await loadSources();
-    // Official Quebec disclosures are ingested as primary evidence only. They remain pending:
+    // Official organization and privacy-regulator disclosures are ingested as primary evidence only:
     // no independent corroboration or independently supported map coordinates are inferred here.
-    const quebecResults = await discoverQuebecOfficialDisclosures();
+    const officialResults = await discoverOfficialPrimaryDisclosures();
     for (let i = 0; i < OFFICIAL_PRIMARY_DISCLOSURES.length; i++) {
       const source = OFFICIAL_PRIMARY_DISCLOSURES[i];
-      const outcome = quebecResults[i];
+      const outcome = officialResults[i];
       if (outcome.status === "rejected") {
         errors++;
         details[source.sourceKey] = String(outcome.reason).slice(0, 500);
@@ -507,14 +512,14 @@ export async function GET(request: NextRequest) {
             published_at=EXCLUDED.published_at,retrieved_at=NOW(),independent_of_primary=FALSE`;
       }
       await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
-        VALUES ('ipc-ontario','Information and Privacy Commissioner of Ontario','online',NOW(),NOW(),${discoveries.length},NULL)
+        VALUES ('ipc-ontario-listing','Ontario IPC — What's New listing','online',NOW(),NOW(),${discoveries.length},NULL)
         ON CONFLICT (source_key) DO UPDATE SET status='online',last_checked_at=NOW(),last_success_at=NOW(),
           records_seen=EXCLUDED.records_seen,error_message=NULL`;
       details['ipc-ontario'] = `${discoveries.length} official Ontario cyber incident disclosures screened`;
     } catch (error) {
       errors++; details['ipc-ontario'] = String(error).slice(0,400);
       await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,error_message)
-        VALUES ('ipc-ontario','Information and Privacy Commissioner of Ontario','unavailable',NOW(),${details['ipc-ontario']})
+        VALUES ('ipc-ontario-listing','Ontario IPC — What's New listing','unavailable',NOW(),${details['ipc-ontario']})
         ON CONFLICT (source_key) DO UPDATE SET status='unavailable',last_checked_at=NOW(),error_message=EXCLUDED.error_message`;
     }
     // Discover recent Canadian cyber-incident reporting from independent national publishers.
