@@ -145,9 +145,15 @@ async function discoverOpcCanadaIncidents() {
     const organization = inferOrganization(title);
     if (!organization) continue;
     const url = new URL(match[1], "https://www.priv.gc.ca").toString();
-    const articleResponse = await fetch(url, { cache: "no-store", headers: { "user-agent": "Mozilla/5.0 (compatible; CyberWatchCanada/1.0)", "accept": "text/html,application/xhtml+xml" } });
-    if (!articleResponse.ok) continue;
-    const articleText = htmlText(await articleResponse.text());
+    const start = match.index ?? 0;
+    const listingExcerpt = htmlText(html.slice(start, Math.min(html.length, start + 1800)));
+    let articleText = listingExcerpt;
+    try {
+      const articleResponse = await fetch(url, { cache: "no-store", headers: { "user-agent": "Mozilla/5.0 (compatible; CyberWatchCanada/1.0)", "accept": "text/html,application/xhtml+xml" } });
+      if (articleResponse.ok) articleText = htmlText(await articleResponse.text());
+    } catch {
+      // Keep the official listing excerpt if the individual article endpoint blocks automated requests.
+    }
     const reportedAt = extractRecentIncidentDate(articleText);
     if (!reportedAt) continue;
     const titleIndex = articleText.indexOf(title);
