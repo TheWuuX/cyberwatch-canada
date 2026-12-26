@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowUpRight, CalendarClock, CheckCircle2, Clock3, FileSearc
 import "./IncidentProfile.css";
 
 type Evidence = { id: string; name: string; url: string; type: string; kind: string; excerpt: string; publishedAt: string | null; retrievedAt: string; independentOfPrimary: boolean; publisherGroup: string | null };
-type Incident = { id: string; title: string; summary: string; organization: string | null; category: string; incidentDate: string | null; discoveredAt: string; reportedAt: string | null; publishedAt: string | null; updatedAt: string; location: string | null; locationPrecision: string | null; confidenceScore: number; verificationBasis: string };
+type Incident = { id: string; title: string; summary: string; organization: string | null; category: string; incidentDate: string | null; discoveredAt: string; reportedAt: string | null; publishedAt: string | null; updatedAt: string; location: string | null; locationPrecision: string | null; verificationBasis: string };
 type Payload = { status: string; incident: Incident; evidence: Evidence[]; timeline: { date: string; label: string; source?: string; url?: string }[]; policy: string };
 
 export default function IncidentProfilePage() {
