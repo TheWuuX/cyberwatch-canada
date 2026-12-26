@@ -83,8 +83,8 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
       try {
         const element = globeElement.current;
         const globe = window.Globe(element)
-          .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-night.jpg")
-          .backgroundImageUrl("https://unpkg.com/three-globe/example/img/night-sky.png")
+          .globeImageUrl("https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg")
+          .backgroundImageUrl("https://cdn.jsdelivr.net/npm/three-globe/example/img/night-sky.png")
           .backgroundColor("#080d13")
           .showAtmosphere(true).atmosphereColor("#78e0c1").atmosphereAltitude(0.18)
           .width(element.clientWidth).height(element.clientHeight)
@@ -127,7 +127,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
         existing.addEventListener("error", () => setGlobeError(true), { once: true });
       } else {
         script = document.createElement("script");
-        script.src = "https://unpkg.com/globe.gl";
+        script.src = "https://cdn.jsdelivr.net/npm/globe.gl";
         script.async = true;
         script.dataset.globe = "true";
         script.onload = initialize;
