@@ -6,7 +6,9 @@ import ThreatMap from "./components/ThreatMap";
 import IntelligenceHealth from "./components/IntelligenceHealth";
 import NationalIntelligenceCentres from "./components/NationalIntelligenceCentres";
 import PublicObservatoryHub from "./components/PublicObservatoryHub";
+import PublicArchive from "./components/PublicArchive";
 import "./components/PublicObservatoryHub.css";
+import "./components/PublicArchive.css";
 
 type FeedItem = {
   id: string; title: string; summary: string; url: string; publishedAt: string | null; incidentDate?: string | null; reportedAt?: string | null;
@@ -249,6 +251,8 @@ export default function Home() {
           <article className="cw-panel cw-sectors"><span className="cw-kicker">NATIONAL WATCHLIST</span><h2>Canadian watchlist</h2><p>Live counts show verified incident reports matched to each sector; the region chips show monitoring scope, not confirmed victim locations.</p>{WATCHLIST_SECTORS.map((label,index)=>{const SectorIcon=[Landmark,HeartPulse,Building2,Activity,Radio,Globe2,Lightbulb,ShieldCheck][index];return <div className="cw-sector-row" key={label}><SectorIcon size={16}/><span>{label}</span><b>{sectorCount(label)} VERIFIED</b></div>})}<div className="cw-watchlist-label">PROVINCES & TERRITORIES</div><div className="cw-watchlist-regions">{WATCHLIST_REGIONS.map(region=><span key={region}>{region}</span>)}</div><button className="cw-alert-enable" onClick={()=>void enableAlerts()}>{alertsEnabled?"BROWSER ALERTS ENABLED":"ENABLE BROWSER ALERTS"}</button><small className="cw-alert-note">Alerts check for newly confirmed incidents every five minutes while this page is open.</small></article>
           <article className="cw-panel cw-insights"><span className="cw-kicker">CYBERWATCH INSIGHTS</span><h2>Signal over noise.</h2><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Official advisories are action signals, not proof of a confirmed incident.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Victim pins require independent corroboration and an evidence-backed location.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Unverified claims and unsupported actor attributions remain unpublished.</span></div></article>
         </section>
+        <PublicArchive language={language} />
+
         <section id="resources" className="cw-public-info">
           <span className="cw-kicker">{language === "fr" ? "APPRENDRE ET COMPRENDRE" : "LEARN & UNDERSTAND"}</span>
           <h2>{language === "fr" ? "La cybersécurité expliquée à tous." : "Cybersecurity, explained for everyone."}</h2>
