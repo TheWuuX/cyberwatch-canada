@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import {Activity,ArrowUpRight,Cloud,CloudRain,Compass,Flame,Globe2,MapPin,Mountain,RefreshCw,Waves,Wind} from "lucide-react";
