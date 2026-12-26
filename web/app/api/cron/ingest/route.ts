@@ -31,10 +31,10 @@ function link(block: string) {
 
 
 const QUEBEC_CORROBORATING_SOURCES = [
-  { candidateKey:"quebec-ccq-2026",sourceKey:"ccq-985fm",sourceName:"98.5 Montréal (Cogeco Média)",ownerGroup:"cogeco-media",sourceType:"reputable_news",url:"https://www.985fm.ca/audio/799955/vol-de-donnees-de-350-000-travailleurs-de-la-ccq-je-me-sens-responsable",terms:/vol de données|cyberattaque|attaque cybercriminelle|systèmes informatiques.*paralysés/i },
+  { candidateKey:"quebec-ccq-2026",sourceKey:"ccq-985fm",sourceName:"98.5 Montréal (Cogeco Média)",ownerGroup:"cogeco-media",sourceType:"reputable_news",url:"https://www.985fm.ca/audio/798596/le-site-web-de-la-ccq-victime-d-une-cyberattaque",terms:/cyberattaque|intrusion informatique|vol de données|systèmes informatiques.*paralysés/i },
   { candidateKey:"quebec-ccq-2026",sourceKey:"ccq-cybersecurity-news",sourceName:"CybersecurityNews.ca",ownerGroup:"csn-newsroom",sourceType:"reputable_news",url:"https://cybersecuritynews.ca/news/quebec-construction-commission-alert-685000-people-after-cyberattack-data-theft",terms:/cyberattack|data was stolen|personal information was stolen/i },
   { candidateKey:"quebec-energir-2026",sourceKey:"energir-canadian-press",sourceName:"The Canadian Press (via CityNews)",ownerGroup:"the-canadian-press",sourceType:"reputable_news",url:"https://montreal.citynews.ca/2026/12/17/energir-customers-affected-cyberattack/",terms:/cybersecurity incident|cyberattack|100,000.*customer accounts/i },
-  { candidateKey:"quebec-energir-2026",sourceKey:"energir-journal-de-quebec",sourceName:"Le Journal de Québec",ownerGroup:"quebecor-media",sourceType:"reputable_news",url:"https://www.journaldequebec.com/2026/12/17/les-donnees-de-100-000-clients-denergir-touchees-par-une-cyberattaque",terms:/cyberattaque|100 000 clients.*touchées|accès non autorisés/i }
+  { candidateKey:"quebec-energir-2026",sourceKey:"energir-noovo",sourceName:"Noovo Info (La Presse Canadienne)",ownerGroup:"the-canadian-press",sourceType:"reputable_news",url:"https://www.noovo.info/nouvelles/societe/article/cyberattaque-environ-100-000-clients-denergir-touches/",terms:/cyberattaque|100 000 clients|accès non autorisé/i }
 ] as const;
 
 const QUEBEC_VICTIM_HQ_LOCATIONS = [
@@ -69,7 +69,7 @@ const QUEBEC_OFFICIAL_DISCLOSURES = [
     sourceName: "Énergir",
     organization: "Énergir",
     title: "Énergir customer portal cyber security incident — December 2026",
-    url: "https://energir.com/en/about/media/news/energir-provides-an-update-on-a-cyber-security-incident",
+    url: "https://energir.com/en/cyber-security-incident",
     incidentDate: "2026-12-03",
     terms: /cyber security incident|unauthorized access to customer accounts/i
   }
