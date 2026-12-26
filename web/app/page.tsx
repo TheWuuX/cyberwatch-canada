@@ -32,9 +32,9 @@ const copy = {
     title: "Monitor. Verify. Protect.", intro: "A national view of publicly reported cyber threats, official advisories, and vulnerabilities affecting Canada.",
     tracking: "MONITORING STATUS", records: "SOURCE RECORDS", incidents: "CORROBORATED INCIDENTS", checked: "LAST SOURCE CHECK",
     live: "Live source checks", partial: "Partial source availability", unavailable: "Unavailable", loading: "Connecting to sources…",
-    mapEyebrow: "GEOGRAPHIC INTELLIGENCE", mapTitle: "Canadian threat activity",
-    mapDesc: "Only independently corroborated incidents with source-supported victim locations appear as pins. Organization headquarters, attacker origins, and unverified locations are never plotted. Advisories and vulnerabilities are not shown as incidents.",
-    mapNote: "Historical view: the six-month incident window. Empty map means no qualifying verified locations are currently available—not that Canada has no cyber threats.",
+    mapEyebrow: "NATIONAL RISK & RESILIENCE", mapTitle: "Canadian cyber risk & critical infrastructure",
+    mapDesc: "Explore national cyber-risk signals, critical infrastructure sectors and verified incidents. Regional risk ratings and asset locations appear only when supported by reliable public evidence.",
+    mapNote: "Provincial coverage view · risk ratings require comparable regional evidence and a published methodology.",
     latest: "LATEST SOURCE REPORTS", feedTitle: "Live intelligence feed", refresh: "Refresh", latestOnly: "Latest 5 records · newest first",
     all: "All", canada: "Canada", vulnerabilities: "Vulnerabilities",
     empty: "No source records are currently available.", emptyDesc: "Try refreshing later. An empty feed does not mean there are no threats.",
@@ -187,7 +187,7 @@ export default function Home() {
 
       <div className="cw-main cw-command-main">
         <section id="dashboard" className="cw-welcome cw-command-welcome">
-          <div><div className="cw-kicker">CANADIAN CYBER THREAT LANDSCAPE <span className="cw-live-pill">● LIVE MONITORING</span></div><h1>National threat overview<span>.</span></h1><p>Verified public-source intelligence for Canada&apos;s digital infrastructure.</p></div>
+          <div><div className="cw-kicker">CANADIAN CYBER RISK & RESILIENCE <span className="cw-live-pill">● LIVE MONITORING</span></div><h1>National risk overview<span>.</span></h1><p>Cyber-risk signals and critical infrastructure intelligence for Canada.</p></div>
           <div className="cw-updated"><span>LAST SOURCE CHECK</span><strong>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>{loading ? t.loading : feed?.status === "live" ? "Sources responding" : "Partial source availability"}</small></div>
         </section>
 
@@ -200,17 +200,17 @@ export default function Home() {
 
         <section className="cw-command-grid">
           <aside className="cw-panel cw-national">
-            <div className="cw-kicker">NATIONAL THREAT OVERVIEW</div><h2>Canada watch</h2>
-            <div className="cw-threat-state"><span className="cw-state-pulse"/><div><strong>{incidentCount ? "Verified activity" : "Monitoring active"}</strong><small>{incidentCount ? "Corroborated victim reports" : "No qualifying victim locations"}</small></div></div>
+            <div className="cw-kicker">NATIONAL RESILIENCE SNAPSHOT</div><h2>Canada watch</h2>
+            <div className="cw-threat-state"><span className="cw-state-pulse"/><div><strong>Monitoring active</strong><small>National cyber-risk and infrastructure watch</small></div></div>
             <div className="cw-national-stat"><span>Verified incidents</span><strong>{incidentCount}</strong></div>
             <div className="cw-national-stat"><span>Source records</span><strong>{feed?.count ?? "—"}</strong></div>
             <div className="cw-national-stat"><span>Source availability</span><strong>{onlineSources}/{totalSources}</strong></div>
-            <div className="cw-legend"><span><i className="legend-victim"/> Verified victim</span><span><i className="legend-pending"/> Under review</span><span><i className="legend-source"/> Source monitoring</span></div>
-            <div className="cw-national-note"><ShieldCheck size={17}/><span>Only corroborated victim locations are mapped. Headquarters and attacker origins are excluded.</span></div>
+            <div className="cw-legend"><span><i className="legend-victim"/> Verified incidents</span><span><i className="legend-source"/> Sector monitoring</span><span><i className="legend-pending"/> Regional data gaps</span></div>
+            <div className="cw-national-note"><ShieldCheck size={17}/><span>Risk ratings and infrastructure locations require verifiable regional evidence. No unsupported scores or asset pins.</span></div>
           </aside>
 
           <article id="map" className="cw-panel cw-map cw-command-map">
-            <div className="cw-panel-head"><div><span className="cw-kicker">GEOSPATIAL INTELLIGENCE</span><h2>Canadian victim locations</h2><p>Six-month incident view · locations confirmed by independent sources only</p></div><span className="cw-period">LAST 6 MONTHS</span></div>
+            <div className="cw-panel-head"><div><span className="cw-kicker">NATIONAL CYBER RISK & RESILIENCE</span><h2>Canada risk & infrastructure map</h2><p>Provincial coverage, critical sectors and verified incident intelligence</p></div><span className="cw-period">13 REGIONS</span></div>
             <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language}/>
           </article>
 
