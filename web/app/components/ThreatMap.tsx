@@ -3,29 +3,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type MapItem = {
-  id: string;
-  title: string;
-  summary: string;
-  url: string;
-  source: string;
-  category: string;
-  region: string;
-  publishedAt: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  location?: string | null;
+  id: string; title: string; summary: string; url: string; source: string;
+  category: string; region: string; publishedAt: string | null;
+  latitude?: number | null; longitude?: number | null; location?: string | null;
 };
 
-declare global {
-  interface Window {
-    L?: any;
-  }
-}
+declare global { interface Window { Globe?: (element: HTMLElement) => any } }
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char
+);
 
 export default function ThreatMap({ items, language }: { items: MapItem[]; language: "en" | "fr" }) {
-  const mapElement = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<any>(null);
-  const [mapReady, setMapReady] = useState(false);
+  const globeElement = useRef<HTMLDivElement>(null);
+  const globeRef = useRef<any>(null);
+  const [globeReady, setGlobeReady] = useState(false);
   const mappedItems = useMemo(() => items.filter((item) =>
     typeof item.latitude === "number" && Number.isFinite(item.latitude) &&
     typeof item.longitude === "number" && Number.isFinite(item.longitude) &&
@@ -35,72 +27,69 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
 
   useEffect(() => {
     let cancelled = false;
-    const cssId = "leaflet-css";
-    if (!document.getElementById(cssId)) {
-      const link = document.createElement("link");
-      link.id = cssId;
-      link.rel = "stylesheet";
-      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-      document.head.appendChild(link);
-    }
-
+    let resizeObserver: ResizeObserver | undefined;
     const initialize = () => {
-      if (cancelled || !mapElement.current || !window.L || mapRef.current) return;
-      const L = window.L;
-      const map = L.map(mapElement.current, { scrollWheelZoom: false, worldCopyJump: true }).setView([56.2, -96.0], 3);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 18
-      }).addTo(map);
-      mappedItems.forEach((item) => {
-        const marker = L.circleMarker([item.latitude, item.longitude], {
-          radius: 8, color: "#78e0c1", weight: 2, fillColor: "#163f36", fillOpacity: 0.95
-        }).addTo(map);
-        const title = String(item.title).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
-        const location = String(item.location ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
-        marker.bindPopup(`<strong>${title}</strong><br/>${location}<br/><a href="${item.url}" target="_blank" rel="noreferrer">${language === "fr" ? "Ouvrir la source" : "Open source"}</a>`);
+      if (cancelled || !globeElement.current || !window.Globe || globeRef.current) return;
+      const element = globeElement.current;
+      const globe = window.Globe(element)
+        .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-night.jpg")
+        .backgroundImageUrl("https://unpkg.com/three-globe/example/img/night-sky.png")
+        .backgroundColor("#080d13")
+        .showAtmosphere(true).atmosphereColor("#78e0c1").atmosphereAltitude(0.18)
+        .width(element.clientWidth).height(element.clientHeight)
+        .pointsData(mappedItems)
+        .pointLat((item: MapItem) => item.latitude ?? 0)
+        .pointLng((item: MapItem) => item.longitude ?? 0)
+        .pointColor(() => "#78e0c1").pointAltitude(0.025).pointRadius(0.28)
+        .pointLabel((item: MapItem) => `<div style="color:#edf3f8"><strong>${escapeHtml(item.title)}</strong><br/>${escapeHtml(item.location ?? item.region)}<br/><small>${escapeHtml(item.source)}</small></div>`)
+        .onPointClick((item: MapItem) => {
+          if (item.url && /^https?:\/\//i.test(item.url)) window.open(item.url, "_blank", "noopener,noreferrer");
+        });
+      globe.controls().autoRotate = true;
+      globe.controls().autoRotateSpeed = 0.35;
+      globe.controls().enableDamping = true;
+      globe.controls().dampingFactor = 0.08;
+      globe.controls().minDistance = 120;
+      globe.controls().maxDistance = 500;
+      globeRef.current = globe;
+      resizeObserver = new ResizeObserver(() => {
+        if (globeElement.current && globeRef.current) {
+          globeRef.current.width(globeElement.current.clientWidth).height(globeElement.current.clientHeight);
+        }
       });
-      if (mappedItems.length > 1) {
-        map.fitBounds(L.latLngBounds(mappedItems.map((item) => [item.latitude, item.longitude])).pad(0.18), { maxZoom: 6 });
-      } else if (mappedItems.length === 1) {
-        map.setView([mappedItems[0].latitude, mappedItems[0].longitude], 6);
-      }
-      mapRef.current = map;
-      setMapReady(true);
+      resizeObserver.observe(element);
+      setGlobeReady(true);
     };
 
-    if (window.L) initialize();
+    if (window.Globe) initialize();
     else {
-      const existing = document.querySelector<HTMLScriptElement>('script[data-leaflet="true"]');
+      const existing = document.querySelector<HTMLScriptElement>('script[data-globe="true"]');
       if (existing) existing.addEventListener("load", initialize, { once: true });
       else {
         const script = document.createElement("script");
-        script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+        script.src = "https://unpkg.com/globe.gl";
         script.async = true;
-        script.dataset.leaflet = "true";
+        script.dataset.globe = "true";
         script.onload = initialize;
         document.body.appendChild(script);
       }
     }
-
     return () => {
       cancelled = true;
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-      }
+      resizeObserver?.disconnect();
+      if (globeRef.current) { globeRef.current._destructor?.(); globeRef.current = null; }
     };
-  }, [mappedItems, language]);
+  }, [mappedItems]);
 
   return (
-    <div className="map-frame">
-      <div ref={mapElement} className="threat-map" role="img" aria-label={language === "fr" ? "Carte géographique des dossiers de cybermenaces avec emplacements vérifiés" : "Geographic map of cyber threat records with verified locations"} />
-      {mapReady && mappedItems.length === 0 && (
-        <div className="map-empty">{language === "fr" ? "Aucun emplacement vérifié par une source à afficher pour le moment." : "No source-verified locations to plot yet."}</div>
+    <div className="globe-frame">
+      <div ref={globeElement} className="threat-globe" role="img" aria-label={language === "fr" ? "Globe interactif des cybermenaces avec les emplacements vérifiés" : "Interactive cyber threat globe with verified locations"} />
+      {globeReady && mappedItems.length === 0 && (
+        <div className="globe-empty">{language === "fr" ? "Aucun emplacement d’incident vérifié à afficher pour le moment." : "No source-verified incident locations to plot yet."}</div>
       )}
-      <div className="map-legend">
-        <span><i className="map-dot" /> {mappedItems.length} {language === "fr" ? "dossiers cartographiés" : "mapped records"}</span>
-        <span>{language === "fr" ? "Carte © OpenStreetMap" : "Map data © OpenStreetMap"}</span>
+      <div className="globe-legend">
+        <span><i className="map-dot" /> {mappedItems.length} {language === "fr" ? "lieux vérifiés" : "verified locations"}</span>
+        <span>{language === "fr" ? "Globe interactif · Faites glisser pour tourner" : "Interactive globe · Drag to rotate"}</span>
       </div>
     </div>
   );
