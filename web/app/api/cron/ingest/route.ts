@@ -382,7 +382,7 @@ export async function GET(request: NextRequest) {
     ('oipc-alberta','Office of the Information and Privacy Commissioner of Alberta','privacy_regulator','https://oipc.ab.ca/decisions/breach-notification-decisions/','Published breach decisions; exclude non-cyber privacy events.'),
     ('ccq-official','Commission de la construction du Québec','affected_organization','https://www.ccq.org/fr-CA/Incident/Incident-de-cybersecurite-aout-2026','Official incident notice; primary evidence only, never independent corroboration.'),
     ('energir-official','Énergir','affected_organization','https://energir.com/en/about/media/news/energir-provides-an-update-on-a-cyber-security-incident','Official incident notice; primary evidence only, never independent corroboration.'),
-    ('ipc-ontario-listing','Ontario IPC — What's New listing','privacy_regulator','https://www.ipc.on.ca/en/cases-of-note','Published case decisions; verify cyber incident details in the primary document.'),
+    ('ipc-ontario-listing','Ontario IPC — News listing','privacy_regulator','https://www.ipc.on.ca/en/cases-of-note','Published case decisions; verify cyber incident details in the primary document.'),
     ('cyber-centre','Canadian Centre for Cyber Security','government','https://www.cyber.gc.ca/en/alerts-advisories','Threat advisories are not automatically confirmation of a victim incident.')
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
       discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes`;
@@ -397,7 +397,7 @@ export async function GET(request: NextRequest) {
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
       discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes,enabled=TRUE`;
   await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes)
-    VALUES ('ipc-ontario-listing','Ontario IPC — What's New listing','privacy_regulator','https://www.ipc.on.ca/en/whats-new',
+    VALUES ('ipc-ontario-listing','Ontario IPC — News listing','privacy_regulator','https://www.ipc.on.ca/en/whats-new',
       'Official Ontario privacy regulator disclosures; only explicit cyber incidents are ingested.')
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
       discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes,enabled=TRUE`;
@@ -512,14 +512,14 @@ export async function GET(request: NextRequest) {
             published_at=EXCLUDED.published_at,retrieved_at=NOW(),independent_of_primary=FALSE`;
       }
       await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
-        VALUES ('ipc-ontario-listing','Ontario IPC — What's New listing','online',NOW(),NOW(),${discoveries.length},NULL)
+        VALUES ('ipc-ontario-listing','Ontario IPC — News listing','online',NOW(),NOW(),${discoveries.length},NULL)
         ON CONFLICT (source_key) DO UPDATE SET status='online',last_checked_at=NOW(),last_success_at=NOW(),
           records_seen=EXCLUDED.records_seen,error_message=NULL`;
       details['ipc-ontario'] = `${discoveries.length} official Ontario cyber incident disclosures screened`;
     } catch (error) {
       errors++; details['ipc-ontario'] = String(error).slice(0,400);
       await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,error_message)
-        VALUES ('ipc-ontario-listing','Ontario IPC — What's New listing','unavailable',NOW(),${details['ipc-ontario']})
+        VALUES ('ipc-ontario-listing','Ontario IPC — News listing','unavailable',NOW(),${details['ipc-ontario']})
         ON CONFLICT (source_key) DO UPDATE SET status='unavailable',last_checked_at=NOW(),error_message=EXCLUDED.error_message`;
     }
     // Discover recent Canadian cyber-incident reporting from independent national publishers.
