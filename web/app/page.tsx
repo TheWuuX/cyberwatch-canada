@@ -6,8 +6,9 @@ import ThreatMap from "./components/ThreatMap";
 
 type FeedItem = {
   id: string; title: string; summary: string; url: string; publishedAt: string | null;
-  category: "Canadian advisory" | "Known exploited vulnerability";
-  verification: "official-source"; source: string; region: "Canada" | "International";
+  category: "Canadian advisory" | "Known exploited vulnerability" | "Canadian incident";
+  verification: string; source: string; region: "Canada" | "International";
+  location?: string | null; latitude?: number | null; longitude?: number | null;
 };
 type FeedResponse = { status: string; generatedAt: string; lastCheckedAt: string; count: number; items: FeedItem[]; sourceHealth: Record<string, string> };
 const EMPTY_FEED_ITEMS: FeedItem[] = [];
@@ -28,7 +29,7 @@ const copy = {
     all: "All records", canada: "Canada", vulnerabilities: "Exploited vulnerabilities",
     empty: "No records returned by the connected sources.", emptyDesc: "This does not mean there are no threats. Check source health and try again.",
     loadingFeed: "Loading official source records…", official: "OFFICIAL SOURCE", advisory: "Canadian advisory",
-    kev: "Known exploited vulnerability", canadaRegion: "Canada", international: "International",
+    kev: "Known exploited vulnerability", incident: "Corroborated Canadian incident", canadaRegion: "Canada", international: "International",
     about: "TRUST BY DESIGN", aboutTitle: "Signal over noise.",
     aboutText: "Records are published automatically only when they appear in configured authoritative feeds. An official advisory or vulnerability catalogue entry is not automatically evidence of a confirmed cyber incident in Canada.",
     sourceLinked: "Source-linked reporting", timestamps: "Transparent timestamps", confidence: "Clear verification labels",
@@ -50,7 +51,7 @@ const copy = {
     all: "Tous les dossiers", canada: "Canada", vulnerabilities: "Vulnérabilités exploitées",
     empty: "Aucun dossier retourné par les sources connectées.", emptyDesc: "Cela ne signifie pas qu’il n’y a aucune menace. Vérifiez l’état des sources et réessayez.",
     loadingFeed: "Chargement des dossiers officiels…", official: "SOURCE OFFICIELLE", advisory: "Avis canadien",
-    kev: "Vulnérabilité exploitée connue", canadaRegion: "Canada", international: "International",
+    kev: "Vulnérabilité exploitée connue", incident: "Incident canadien corroboré", canadaRegion: "Canada", international: "International",
     about: "LA CONFIANCE AVANT TOUT", aboutTitle: "Le signal, pas le bruit.",
     aboutText: "Les dossiers sont publiés automatiquement uniquement lorsqu’ils figurent dans les flux de sources faisant autorité. Un avis officiel ou une entrée de catalogue de vulnérabilités ne prouve pas automatiquement qu’un incident cyber confirmé s’est produit au Canada.",
     sourceLinked: "Sources citées", timestamps: "Horodatages transparents", confidence: "Niveaux de vérification clairs",
@@ -146,7 +147,7 @@ export default function Home() {
         {loading ? <div className="empty-feed"><LoaderCircle className="spin" size={24} /><p>{t.loadingFeed}</p></div> :
           visibleItems.length === 0 ? <div className="empty-feed"><div className="empty-icon"><Siren size={24} /></div><h3>{t.empty}</h3><p>{t.emptyDesc}</p></div> :
           <div className="feed-list">{visibleItems.slice(0, 6).map((item) => <article className="feed-card" key={item.id + item.source}>
-            <div className="feed-card-top"><span className="record-type">{item.category === "Canadian advisory" ? t.advisory : t.kev}</span><span className="verified"><CheckCircle2 size={13} /> {t.official}</span></div>
+            <div className="feed-card-top"><span className="record-type">{item.category === "Canadian advisory" ? t.advisory : item.category === "Canadian incident" ? t.incident : t.kev}</span><span className="verified"><CheckCircle2 size={13} /> {t.official}</span></div>
             <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={14} /></a></h3>
             {item.summary && <p>{item.summary}</p>}
             <div className="feed-meta"><span><Globe2 size={13} /> {item.region === "Canada" ? t.canadaRegion : t.international}</span><span><ShieldCheck size={13} /> {item.source}</span><span><Clock3 size={13} /> {formatDate(item.publishedAt, language)}</span></div>
