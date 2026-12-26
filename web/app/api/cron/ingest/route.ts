@@ -270,10 +270,15 @@ async function discoverCanadianNews() {
       if(!NEWS_INCIDENT_TERMS.test(combined)||ROUNDUP_TERMS.test(title)||!CANADIAN_CONTEXT.test(combined))continue;
       const organization=inferOrganization(title+" "+description);
       if(!organization)continue;
-      const identity=organization?normalizedKey(organization):normalizedKey(title);
+      // Keep separate events at the same organization separate. Corroboration is
+      // conservative: only matching normalized headlines share an event key.
+      // If publishers describe the same event with materially different headlines,
+      // leave them as separate candidates rather than risk merging unrelated incidents.
+      const identity=normalizedKey(organization);
+      const eventIdentity=normalizedKey(title);
       const evidenceKind = CONTRADICTION_TERMS.test(combined) ? "contradiction" : CLAIM_ONLY_TERMS.test(combined) ? "claim_only" : "incident_confirmation";
       articles.push({title,summary:description.slice(0,1800),url,publishedAt:date.toISOString(),organization,
-        canonicalKey:"news:"+identity,source,evidenceKind});
+        canonicalKey:"news:"+identity+":"+eventIdentity,source,evidenceKind});
     }
     return {source,articles};
   }));
@@ -530,7 +535,7 @@ export async function GET(request: NextRequest) {
     }
     // Discover recent Canadian cyber-incident reporting from independent national publishers.
     // News articles are evidence candidates, not automatic confirmations. Publication requires
-    // two distinct publisher ownership groups reporting the same identified organization.
+    // two distinct publisher ownership groups corroborating the same event-specific candidate.
     const newsResults=await discoverCanadianNews();
     for(let i=0;i<CANADIAN_NEWS_SOURCES.length;i++){
       const source=CANADIAN_NEWS_SOURCES[i], outcome=newsResults[i];
