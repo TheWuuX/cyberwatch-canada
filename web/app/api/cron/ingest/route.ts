@@ -197,6 +197,8 @@ const CANADIAN_NEWS_SOURCES: NewsSource[] = [
   { key:"globe-mail-news", name:"The Globe and Mail — Canada", ownerGroup:"woodbridge", url:"https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/" }
 ];
 const NEWS_INCIDENT_TERMS = /cyber.?attack|ransomware|data breach|data stolen|hacked|hackers|cyber.?incident|security breach|unauthori[sz]ed access|vol de données|cyberattaque|rançongiciel|piratage|attaque informatique|intrusion informatique|données.*volées/i;
+const CLAIM_ONLY_TERMS = /claims? (?:to have )?(?:hacked|breached)|claims? responsibility|ransomware (?:gang|group|actor).{0,50}claims?|threat actor claims?|alleged(?:ly)? (?:breach|hack)|dark web post claims?|revendique|prétend avoir (?:piraté|attaqué)|groupe de rançongiciel affirme/i;
+const CONTRADICTION_TERMS = /denies? (?:a )?(?:breach|cyberattack|incident)|no (?:evidence|indication) of (?:a )?(?:breach|cyberattack)|not affected by (?:the )?(?:breach|attack)|false alarm|did not occur|report(?:s)? (?:are )?incorrect|aucune preuve de (?:vol|cyberattaque|intrusion)|n['’]a pas été victime|pas d['’]incident/i;
 const ROUNDUP_TERMS = /year in review|timeline|round.?up|list of|top \d+|this year in|bilan de l'année|rétrospective/i;
 const CANADIAN_CONTEXT = /\bcanad(?:a|ian)\b|qu[eé]bec|ontario|alberta|british columbia|colombie-britannique|manitoba|saskatchewan|nova scotia|nouvelle-[eé]cosse|new brunswick|nouveau-brunswick|newfoundland|terre-neuve|prince edward island|northwest territories|yukon|nunavut|toronto|montr[eé]al|vancouver|ottawa|calgary|edmonton|winnipeg|halifax|canadian government|gouvernement du canada/i;
 function rssValue(block:string, name:string) {
@@ -527,7 +529,7 @@ export async function GET(request: NextRequest) {
         await sql`INSERT INTO incident_evidence
           (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,published_at,independent_of_primary,owner_group)
           VALUES (${candidate[0].id},${source.key},${source.name},${article.url},'reputable_news',
-            'incident_confirmation',${article.summary||article.title},${article.publishedAt}::timestamptz,TRUE,${source.ownerGroup})
+            ${article.evidenceKind},${article.summary||article.title},${article.publishedAt}::timestamptz,TRUE,${source.ownerGroup})
           ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,
             published_at=EXCLUDED.published_at,retrieved_at=NOW(),owner_group=EXCLUDED.owner_group`;
         candidatesSeen++;
@@ -648,6 +650,10 @@ export async function GET(request: NextRequest) {
         last_checked_at=NOW(),last_success_at=NOW(),records_seen=EXCLUDED.records_seen,error_message=NULL`;
       details[source.key] = `${records.length} records`;
     }
+    // A material contradiction overrides prior automatic publication until it is resolved.
+    await sql`UPDATE incident_candidates c SET status='pending',published_at=NULL,updated_at=NOW()
+      WHERE c.status='verified' AND EXISTS (SELECT 1 FROM incident_evidence x
+        WHERE x.candidate_id=c.id AND x.evidence_kind='contradiction')`;
     // Re-evaluate all primary official disclosures after every source collector has run.
     await sql`UPDATE incident_candidates c SET status='verified',published_at=COALESCE(c.published_at,NOW()),
       confidence_score=GREATEST(c.confidence_score,90),updated_at=NOW()
