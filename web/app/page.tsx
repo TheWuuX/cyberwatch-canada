@@ -10,7 +10,7 @@ type FeedItem = {
   verification: string; source: string; region: "Canada" | "International";
   location?: string | null; locationRole?: string | null; latitude?: number | null; longitude?: number | null;
 };
-type FeedResponse = { status: string; generatedAt: string; lastCheckedAt: string; count: number; items: FeedItem[]; sourceHealth: Record<string, string> };
+type FeedResponse = { status: string; generatedAt: string; lastCheckedAt: string; count: number; items: FeedItem[]; sourceHealth: Record<string, string>; sourceDetails?: Record<string, {recordsSeen: number; lastCheckedAt: string; error: string | null}> };
 const EMPTY_FEED_ITEMS: FeedItem[] = [];
 
 const copy = {
@@ -204,7 +204,7 @@ export default function Home() {
               <div className="cw-feed-list">{visibleItems.slice(0,8).map(item=><article className="cw-feed-item" key={item.id+item.source}><div className="cw-item-meta"><span>{item.verification==="confirmed-incident"?"CONFIRMED BY ORGANIZATION":item.verification==="corroborated-incident"?"INDEPENDENTLY CORROBORATED":item.category==="Canadian advisory"?t.advisory:t.kev}</span><time>{formatDate(item.publishedAt,language)}</time></div><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13}/></a></h3>{item.summary&&<p>{item.summary}</p>}<small>{item.source}</small></article>)}</div>}
             <section className="cw-source-health" aria-label="Source health">
               <div className="cw-source-health-head"><div><span className="cw-kicker">SYSTEM STATUS</span><h3>Source health</h3></div><span className="cw-source-health-count">{onlineSources}/{totalSources} online</span></div>
-              <div className="cw-source-health-list">{Object.entries(feed?.sourceHealth ?? {}).map(([name,status])=><div className="cw-source-health-row" key={name}><span><i className={status==="online"?"is-online":"is-offline"}/>{name.replaceAll("-"," ")}</span><small className={status==="online"?"is-online-text":"is-offline-text"}>{status==="online"?"ONLINE":"UNAVAILABLE"}</small></div>)}</div>
+              <div className="cw-source-health-list">{Object.entries(feed?.sourceHealth ?? {}).map(([name,status])=><div className="cw-source-health-row" key={name} title={feed?.sourceDetails?.[name]?.error ?? ("Last checked: "+(feed?.sourceDetails?.[name]?.lastCheckedAt ?? "unknown"))}><span><i className={status==="online"?"is-online":"is-offline"}/>{name.replaceAll("-"," ")}</span><small className={status==="online"?"is-online-text":"is-offline-text"}>{status==="online"?"ONLINE":"UNAVAILABLE"} · {feed?.sourceDetails?.[name]?.recordsSeen ?? 0}</small></div>)}</div>
             </section>
           </aside>
         </section>
