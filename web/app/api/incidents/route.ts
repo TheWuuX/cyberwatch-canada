@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
   const limit = Math.min(200, Math.max(1, Number(params.get("limit") || 100)));
   try {
     const sql = neon(process.env.DATABASE_URL);
+    await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT CHECK (location_role IN ('victim_target'))`;
     const rows = await sql`
       SELECT c.id::text AS id, c.incident_title AS title, c.incident_summary AS summary,
         c.incident_type AS category, c.organization_name AS organization,
