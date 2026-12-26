@@ -666,7 +666,7 @@ export async function GET(request: NextRequest) {
           WHERE e.candidate_id=c.id AND e.source_type IN ('affected_organization','privacy_regulator','government')
             AND e.evidence_kind='incident_confirmation' AND e.independent_of_primary=FALSE)
         AND NOT EXISTS (SELECT 1 FROM incident_evidence x WHERE x.candidate_id=c.id AND x.evidence_kind='contradiction')`;
-    const status = errors === 0 ? "success" : errors === sources.length ? "failed" : "partial";
+    const status = errors === 0 ? "success" : "partial";
     await sql`UPDATE ingestion_runs SET finished_at=NOW(),status=${status},inserted_count=${inserted},
       updated_count=${updated},error_count=${errors},details=${JSON.stringify(details)}::jsonb WHERE id=${runId}`;
     return NextResponse.json({ status, inserted, updated, errors, details, completedAt: new Date().toISOString() });
