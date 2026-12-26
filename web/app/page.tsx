@@ -149,6 +149,7 @@ export default function Home() {
             {Object.entries(feed?.sourceHealth ?? {}).map(([name, status]) => <div className="source-row" key={name}><span>{name === "canadianCyberCentre" ? "Canadian Cyber Centre" : name === "cisaKev" ? "CISA KEV" : name}</span><small className={status === "online" ? "source-online" : "source-offline"}>{status === "online" ? t.online : t.offline}</small></div>)}
             {!totalSources && <p className="panel-footnote">{loading ? t.loading : t.unavailable}</p>}
           </article>
+          <article className="command-panel priority-panel"><div className="panel-title"><Landmark size={18} /><h2>{t.priorityTitle}</h2></div><div className="priority-row"><Landmark size={14}/><span>{t.sectorGovernment}</span></div><div className="priority-row"><HeartPulse size={14}/><span>{t.sectorHealth}</span></div><div className="priority-row"><Building2 size={14}/><span>{t.sectorFinance}</span></div><div className="priority-row"><ShieldCheck size={14}/><span>{t.sectorInfrastructure}</span></div><p className="panel-footnote">{t.priorityNote}</p></article>
         </aside>
 
         <section className="command-map-panel">
@@ -171,6 +172,11 @@ export default function Home() {
               <div className="command-feed-source"><span>{item.source}</span><time><Clock3 size={11} />{formatDate(item.publishedAt, language)}</time></div>
             </article>)}</div>}
         </aside>
+      </section>
+
+      <section className="command-insight-grid">
+        <article className="command-panel trend-panel"><div className="panel-title"><TrendingUp size={18}/><h2>{t.trendTitle}</h2></div><p className="panel-footnote">{t.trendNote}</p><div className="trend-bars">{monthlyTrend.map((point,index)=><div className="trend-column" key={`${point.label}-${index}`}><span className="trend-value">{point.count || ""}</span><div className="trend-track"><i style={{height:`${Math.max(3,(point.count/trendMax)*100)}%`}}/></div><small>{point.label}</small></div>)}</div></article>
+        <article className="command-panel insight-panel"><div className="panel-title"><Lightbulb size={18}/><h2>{t.insightTitle}</h2></div><ul><li>{t.insightOne}</li><li>{t.insightTwo}</li><li>{t.insightThree}</li></ul><div className="system-status"><i className={onlineSources === 0 ? "status-dot status-offline" : onlineSources === totalSources ? "status-dot" : "status-dot status-warn"}/><span>{t.systemTitle}: {loading ? t.loading : onlineSources === 0 ? t.systemDown : onlineSources === totalSources ? t.systemReady : t.systemPartial}</span></div></article>
       </section>
 
       <section id="about" className="command-trust">
