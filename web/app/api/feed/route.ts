@@ -100,7 +100,7 @@ async function getCccs(language: "en" | "fr"): Promise<FeedItem[]> {
 }
 
 async function getKev(): Promise<FeedItem[]> {
-  const response = await fetch(CISA_KEV, { next: { revalidate: 3600 } });
+  const response = await fetch(CISA_KEV, { cache: "no-store" });
   if (!response.ok) throw new Error(`CISA KEV feed returned ${response.status}`);
   const data = await response.json();
   return (data.vulnerabilities ?? []).map((v: {
