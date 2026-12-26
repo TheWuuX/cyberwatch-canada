@@ -187,7 +187,6 @@ async function discoverAlbertaBreachDecisions() {
 
 type NewsSource = { key:string; name:string; ownerGroup:string; url:string };
 const CANADIAN_NEWS_SOURCES: NewsSource[] = [
-  { key:"cbc-canada-news", name:"CBC News — Canada", ownerGroup:"cbc", url:"https://www.cbc.ca/webfeed/rss/rss-canada/" },
   { key:"ctv-canada-news", name:"CTV News — Canada", ownerGroup:"bell-media", url:"https://www.ctvnews.ca/arc/outboundfeeds/rss/category/canada/?outputType=xml" },
   { key:"global-canada-news", name:"Global News — Canada", ownerGroup:"corus-entertainment", url:"https://globalnews.ca/canada/feed/" },
   { key:"radio-canada-news", name:"Radio-Canada — Info", ownerGroup:"radio-canada", url:"https://ici.radio-canada.ca/info/rss/info" },
