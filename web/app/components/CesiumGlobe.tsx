@@ -72,11 +72,11 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
       instance.scene.globe.showGroundAtmosphere = true;
       instance.scene.backgroundColor = Cesium.Color.fromCssColorString("#030b16");
       instance.scene.skyAtmosphere.show = true;
-      instance.scene.screenSpaceCameraController.minimumZoomDistance = 1200000;
+      instance.scene.screenSpaceCameraController.minimumZoomDistance = 3500000;
       instance.scene.screenSpaceCameraController.maximumZoomDistance = 26000000;
       instance.camera.setView({
-        destination: Cesium.Cartesian3.fromDegrees(-98, 57, 12500000),
-        orientation: { heading: Cesium.Math.toRadians(0), pitch: Cesium.Math.toRadians(-7), roll: 0 }
+        destination: Cesium.Cartesian3.fromDegrees(-98, 57, 18500000),
+        orientation: { heading: Cesium.Math.toRadians(0), pitch: Cesium.Math.toRadians(-38), roll: 0 }
       });
       markers.forEach(marker => {
         instance.entities.add({
@@ -95,7 +95,7 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
       }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
       const reset = () => instance.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(-98, 57, 12500000),
-        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-7), roll: 0 },
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-38), roll: 0 },
         duration: 1.1
       });
       window.addEventListener("cw-globe-reset", reset);
