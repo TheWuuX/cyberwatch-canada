@@ -38,7 +38,7 @@ const QUEBEC_CORROBORATING_SOURCES = [
 ] as const;
 
 const QUEBEC_VICTIM_HQ_LOCATIONS = [
-  { candidateKey:"quebec-ccq-2026",sourceKey:"ccq-hq-location",sourceName:"CCQ — official headquarters",url:"https://www.ccq.org/-/media/Project/Ccq/Ccq-Website/PDF/Communications/RapportsAnnuels/rapport_annuel_2024.pdf",location:"Montréal, Québec — victim organization headquarters (incident site not confirmed)",latitude:45.5019,longitude:-73.5674,pattern:/8485,?\s*(?:av\.|avenue) Christophe-Colomb/i },
+  { candidateKey:"quebec-ccq-2026",sourceKey:"ccq-hq-location",sourceName:"CCQ — official headquarters",url:"https://www.ccq.org/en/bureauxregionaux",location:"Montréal, Québec — victim organization headquarters (incident site not confirmed)",latitude:45.5019,longitude:-73.5674,pattern:/8485,?\s*(?:av\.|avenue) Christophe-Colomb/i },
   { candidateKey:"quebec-energir-2026",sourceKey:"energir-hq-location",sourceName:"Énergir — official head office",url:"https://energir.com/en/contact-us-emergency/our-offices",location:"Montréal, Québec — victim organization headquarters (incident site not confirmed)",latitude:45.5019,longitude:-73.5674,pattern:/1717,?\s*(?:rue|street) du Havre/i }
 ] as const;
 
