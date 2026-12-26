@@ -55,11 +55,13 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
     let resizeObserver: ResizeObserver | null = null;
     loadCesium().then((Cesium) => {
       if (cancelled || !host.current) return;
-      const imagery = new Cesium.ArcGisMapServerImageryProvider({
-        url: "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
-      });
+      const imagery = Cesium.ImageryLayer.fromProviderAsync(
+        Cesium.ArcGisMapServerImageryProvider.fromUrl(
+          "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
+        )
+      );
       const instance = new Cesium.Viewer(host.current, {
-        imageryProvider: imagery,
+        baseLayer: imagery,
         terrainProvider: new Cesium.EllipsoidTerrainProvider(),
         animation: false, timeline: false, geocoder: false, homeButton: false,
         sceneModePicker: false, baseLayerPicker: false, navigationHelpButton: false,
