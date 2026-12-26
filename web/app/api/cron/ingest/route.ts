@@ -134,6 +134,7 @@ const CANADIAN_NEWS_SOURCES: NewsSource[] = [
 ];
 const NEWS_INCIDENT_TERMS = /cyber.?attack|ransomware|data breach|data stolen|hacked|hackers|cyber.?incident|security breach|unauthori[sz]ed access|vol de données|cyberattaque|rançongiciel|piratage|attaque informatique|intrusion informatique|données.*volées/i;
 const ROUNDUP_TERMS = /year in review|timeline|round.?up|list of|top \d+|this year in|bilan de l'année|rétrospective/i;
+const CANADIAN_CONTEXT = /\\bcanad(?:a|ian)\\b|qu[eé]bec|ontario|alberta|british columbia|colombie-britannique|manitoba|saskatchewan|nova scotia|nouvelle-[eé]cosse|new brunswick|nouveau-brunswick|newfoundland|terre-neuve|prince edward island|northwest territories|yukon|nunavut|toronto|montr[eé]al|vancouver|ottawa|calgary|edmonton|winnipeg|halifax|canadian government|gouvernement du canada/i;
 function rssValue(block:string, name:string) {
   const m=block.match(new RegExp("<"+name+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+name+">","i"));
   return m ? xmlText(m[1].replace(/^<!\[CDATA\[|\]\]>$/g,"").replace(/<[^>]+>/g," ").trim()) : "";
@@ -171,8 +172,9 @@ async function discoverCanadianNews() {
       const date=rawDate?new Date(rawDate):null;
       if(!title||!url||!date||!Number.isFinite(date.getTime())||date.getTime()<cutoff||date.getTime()>Date.now()+86400000)continue;
       const combined=title+" "+description;
-      if(!NEWS_INCIDENT_TERMS.test(combined)||ROUNDUP_TERMS.test(title))continue;
+      if(!NEWS_INCIDENT_TERMS.test(combined)||ROUNDUP_TERMS.test(title)||!CANADIAN_CONTEXT.test(combined))continue;
       const organization=inferOrganization(title+" "+description);
+      if(!organization)continue;
       const identity=organization?normalizedKey(organization):normalizedKey(title);
       articles.push({title,summary:description.slice(0,1800),url,publishedAt:date.toISOString(),organization,
         canonicalKey:"news:"+identity,source});
@@ -294,6 +296,13 @@ export async function GET(request: NextRequest) {
     ('cyber-centre','Canadian Centre for Cyber Security','government','https://www.cyber.gc.ca/en/alerts-advisories','Threat advisories are not automatically confirmation of a victim incident.')
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
       discovery_url=EXCLUDED.discovery_url,notes=EXCLUDED.notes`;
+  for (const source of CANADIAN_NEWS_SOURCES) {
+    await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes,owner_group)
+      VALUES (${source.key},${source.name},'reputable_news',${source.url},
+        'National Canadian news feed; candidate evidence only, not primary confirmation.',${source.ownerGroup})
+      ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
+        discovery_url=EXCLUDED.discovery_url,owner_group=EXCLUDED.owner_group,enabled=TRUE`;
+  }
   for (const source of QUEBEC_CORROBORATING_SOURCES) {
     await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes,owner_group)
       VALUES (${source.sourceKey},${source.sourceName},${source.sourceType},${source.url},
@@ -343,6 +352,14 @@ export async function GET(request: NextRequest) {
     }
 
 
+    // Direct, explicit affected-organization disclosures are authoritative confirmation.
+    // Publication does not imply a map location; coordinates must be separately evidenced.
+    await sql`UPDATE incident_candidates c SET status='verified',published_at=COALESCE(c.published_at,NOW()),
+      confidence_score=GREATEST(c.confidence_score,90),updated_at=NOW()
+      WHERE c.status IN ('pending','corroborating')
+        AND EXISTS (SELECT 1 FROM incident_evidence e
+          WHERE e.candidate_id=c.id AND e.source_type='affected_organization'
+            AND e.evidence_kind='incident_confirmation' AND e.independent_of_primary=FALSE)`;
     // Discover recent Canadian cyber-incident reporting from independent national publishers.
     // News articles are evidence candidates, not automatic confirmations. Publication requires
     // two distinct publisher ownership groups reporting the same identified organization.
