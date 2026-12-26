@@ -47,6 +47,7 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<any>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const markerIds = useRef<string[]>([]);
   const [error, setError] = useState("");
   const fr = language === "fr";
 
@@ -83,16 +84,6 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
       instance.camera.setView({
         destination: Cesium.Cartesian3.fromDegrees(-98, 57, 18500000),
         orientation: { heading: Cesium.Math.toRadians(0), pitch: Cesium.Math.toRadians(-90), roll: 0 }
-      });
-      markers.forEach(marker => {
-        instance.entities.add({
-          id: marker.id,
-          name: marker.title,
-          description: marker.location ?? (fr ? "Repère d’observation publique" : "Public observation marker"),
-          position: Cesium.Cartesian3.fromDegrees(marker.longitude, marker.latitude, 2500),
-          point: { pixelSize: 11, color: Cesium.Color.fromCssColorString("#ff5968"), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
-          label: { text: marker.location ?? marker.title, font: "11px sans-serif", fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -18), show: false, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6500000) }
-        });
       });
       Cesium.GeoJsonDataSource.load("https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson", {
         stroke: Cesium.Color.fromCssColorString("#6bd8d0").withAlpha(0.62),
@@ -159,7 +150,24 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
       viewer.current?.destroy();
       viewer.current = null;
     };
-  }, [markers, language, fr]);
+  }, [language, fr]);
+
+  useEffect(() => {
+    const instance = viewer.current;
+    if (!instance || status !== "ready") return;
+    markerIds.current.forEach(id => instance.entities.removeById(id));
+    markerIds.current = markers.map(marker => marker.id);
+    markers.forEach(marker => {
+      instance.entities.add({
+        id: marker.id,
+        name: marker.title,
+        description: marker.location ?? (fr ? "Repère d’observation publique" : "Public observation marker"),
+        position: window.Cesium.Cartesian3.fromDegrees(marker.longitude, marker.latitude, 2500),
+        point: { pixelSize: 11, color: window.Cesium.Color.fromCssColorString("#ff5968"), outlineColor: window.Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+        label: { text: marker.location ?? marker.title, font: "11px sans-serif", fillColor: window.Cesium.Color.WHITE, outlineColor: window.Cesium.Color.BLACK, outlineWidth: 3, style: window.Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new window.Cesium.Cartesian2(0, -18), show: false, distanceDisplayCondition: new window.Cesium.DistanceDisplayCondition(0, 6500000) }
+      });
+    });
+  }, [markers, status, fr]);
 
   return <div className="cw-cesium-wrap">
     <div ref={host} className="cw-cesium-canvas" role="img" aria-label={fr ? "Globe terrestre 3D interactif centré sur le Canada. Faites glisser pour tourner et utilisez la molette pour zoomer." : "Interactive 3D Earth centred on Canada. Drag to rotate and use the wheel to zoom."} />
