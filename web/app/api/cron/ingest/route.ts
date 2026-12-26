@@ -144,7 +144,7 @@ async function discoverOntarioIpcIncidents() {
     const start = match.index ?? 0;
     const context = htmlText(html.slice(start, Math.min(html.length, start + 5000)));
     if (!/cyber.?attack|cyber.?incident|ransomware|malware|phishing|hacked|network intrusion/i.test(context)) continue;
-    const published = context.match(/Published on\s+([A-Z][a-z]+\s+\d{1,2},\s+20\d{2})/i);
+    const published = context.match(/Published on\s+((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},\s+20\d{2})/i);
     if (!published) continue;
     const reportedAt = new Date(published[1]).toISOString();
     if (new Date(reportedAt).getTime() < Date.now() - 183*24*60*60*1000) continue;
