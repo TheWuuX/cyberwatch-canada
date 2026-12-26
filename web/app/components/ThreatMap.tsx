@@ -43,7 +43,8 @@ function project(lat: number, lon: number) {
 
 export default function ThreatMap({ items, language }: { items: MapItem[]; language: "en" | "fr" }) {
   const [layer, setLayer] = useState<Layer>("risk");
-  const [rotation, setRotation] = useState(0);\n  const dragStart = useRef<number | null>(null);
+  const [rotation, setRotation] = useState(0);
+  const dragStart = useRef<number | null>(null);
   const fr = language === "fr";
   const verified = useMemo(() => items.filter(item => item.category === "Canadian incident" && VERIFIED.has(item.verification ?? "")), [items]);
   const kev = useMemo(() => items.filter(item => item.category === "Known exploited vulnerability"), [items]);
