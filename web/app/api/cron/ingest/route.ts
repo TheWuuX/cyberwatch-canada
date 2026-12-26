@@ -130,11 +130,13 @@ const CANADIAN_NEWS_SOURCES: NewsSource[] = [
   { key:"cbc-canada-news", name:"CBC News — Canada", ownerGroup:"cbc", url:"https://www.cbc.ca/webfeed/rss/rss-canada/" },
   { key:"ctv-canada-news", name:"CTV News — Canada", ownerGroup:"bell-media", url:"https://www.ctvnews.ca/arc/outboundfeeds/rss/category/canada/?outputType=xml" },
   { key:"global-canada-news", name:"Global News — Canada", ownerGroup:"corus-entertainment", url:"https://globalnews.ca/canada/feed/" },
-  { key:"radio-canada-news", name:"Radio-Canada — Info", ownerGroup:"radio-canada", url:"https://ici.radio-canada.ca/info/rss/info" }
+  { key:"radio-canada-news", name:"Radio-Canada — Info", ownerGroup:"radio-canada", url:"https://ici.radio-canada.ca/info/rss/info" },
+  { key:"la-presse-news", name:"La Presse — Actualités", ownerGroup:"la-presse", url:"https://www.lapresse.ca/actualites/rss" },
+  { key:"globe-mail-news", name:"The Globe and Mail — Canada", ownerGroup:"woodbridge", url:"https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/" }
 ];
 const NEWS_INCIDENT_TERMS = /cyber.?attack|ransomware|data breach|data stolen|hacked|hackers|cyber.?incident|security breach|unauthori[sz]ed access|vol de données|cyberattaque|rançongiciel|piratage|attaque informatique|intrusion informatique|données.*volées/i;
 const ROUNDUP_TERMS = /year in review|timeline|round.?up|list of|top \d+|this year in|bilan de l'année|rétrospective/i;
-const CANADIAN_CONTEXT = /\\bcanad(?:a|ian)\\b|qu[eé]bec|ontario|alberta|british columbia|colombie-britannique|manitoba|saskatchewan|nova scotia|nouvelle-[eé]cosse|new brunswick|nouveau-brunswick|newfoundland|terre-neuve|prince edward island|northwest territories|yukon|nunavut|toronto|montr[eé]al|vancouver|ottawa|calgary|edmonton|winnipeg|halifax|canadian government|gouvernement du canada/i;
+const CANADIAN_CONTEXT = /\bcanad(?:a|ian)\b|qu[eé]bec|ontario|alberta|british columbia|colombie-britannique|manitoba|saskatchewan|nova scotia|nouvelle-[eé]cosse|new brunswick|nouveau-brunswick|newfoundland|terre-neuve|prince edward island|northwest territories|yukon|nunavut|toronto|montr[eé]al|vancouver|ottawa|calgary|edmonton|winnipeg|halifax|canadian government|gouvernement du canada/i;
 function rssValue(block:string, name:string) {
   const m=block.match(new RegExp("<"+name+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+name+">","i"));
   return m ? xmlText(m[1].replace(/^<!\[CDATA\[|\]\]>$/g,"").replace(/<[^>]+>/g," ").trim()) : "";
@@ -150,8 +152,9 @@ function normalizedKey(value:string) {
 function inferOrganization(text:string) {
   const patterns = [
     /((?:Government|City|Town|Municipality|County|Regional Municipality) of [A-Z][A-Za-z'’.-]+(?: [A-Z][A-Za-z'’.-]+){0,3})/,
+    /((?:Alberta|Ontario|Quebec|Québec|British Columbia|Manitoba|Saskatchewan|Nova Scotia|New Brunswick|Newfoundland and Labrador|Prince Edward Island) government|Government of Canada)/i,
     /([A-Z][A-Za-z&'’.-]+(?: [A-Z][A-Za-z&'’.-]+){0,4} (?:University|College|Hospital|Airlines|Bank|Energy|Telecom|Communications|Health|Insurance|Services|Municipality|Police))/,
-    /(Canadian Blood Services|Global Affairs Canada|Interac|Énergir|Energir|Pacific Blue Cross|FreshBooks|Indigo|Flair Airlines|PointClickCare|Staples Canada|Rogers Communications|Canadian Tire|Shopify|McMaster University)/i
+    /(Canadian Blood Services|Global Affairs Canada|Interac|Énergir|Energir|Pacific Blue Cross|FreshBooks|Indigo|Flair Airlines|PointClickCare|Staples Canada|Rogers Communications|Canadian Tire|Shopify|McMaster University|Government of Alberta|Government of Ontario|Government of Quebec|Government of British Columbia|Government of Canada|City of Toronto|City of Ottawa|City of Calgary|City of Vancouver)/i
   ];
   for(const pattern of patterns){const m=text.match(pattern);if(m?.[1])return m[1].trim();}
   return null;
