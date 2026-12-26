@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { neon } from "@neondatabase/serverless";
 
 export const runtime = "nodejs";
 export const revalidate = 900;
@@ -80,6 +81,26 @@ async function getKev(): Promise<FeedItem[]> {
 
 export async function GET(request: NextRequest) {
   const language = request.nextUrl.searchParams.get("lang") === "fr" ? "fr" : "en";
+
+  if (process.env.DATABASE_URL) {
+    try {
+      const sql = neon(process.env.DATABASE_URL);
+      const rows = await sql`SELECT external_id AS id,title,summary,source_url AS url,
+        source_published_at AS "publishedAt",category,verification,source_name AS source,region
+        FROM threat_records ORDER BY source_published_at DESC NULLS LAST LIMIT 500`;
+      const health = await sql`SELECT source_key,status,last_checked_at FROM source_health`;
+      const sourceHealth = Object.fromEntries(health.map((row) => [row.source_key === "cccs" ? "canadianCyberCentre" : "cisaKev", row.status]));
+      return NextResponse.json({
+        status: Object.values(sourceHealth).length === 2 && Object.values(sourceHealth).every((v) => v === "online") ? "live" : "partial",
+        language, publicationPolicy: "Only records directly published in configured authoritative feeds are returned.",
+        generatedAt: new Date().toISOString(),
+        lastCheckedAt: health.length ? new Date(Math.max(...health.map((row) => new Date(row.last_checked_at as string).getTime()))).toISOString() : null,
+        sourceHealth, count: rows.length, items: rows
+      }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" } });
+    } catch {
+      // During initial database provisioning, keep the public feed available from source APIs.
+    }
+  }
   const results = await Promise.allSettled([getCccs(language), getKev()]);
   const items = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
   items.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
