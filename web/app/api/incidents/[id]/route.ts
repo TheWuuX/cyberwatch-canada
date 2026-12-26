@@ -22,8 +22,12 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
         c.organization_name AS organization, c.incident_type AS category,
         c.incident_date AS "incidentDate", c.discovered_at AS "discoveredAt",
         c.reported_at AS "reportedAt", c.published_at AS "publishedAt",
-        c.updated_at AS "updatedAt", c.location_name AS location,
-        c.location_precision AS "locationPrecision", c.confidence_score AS "confidenceScore",
+        c.updated_at AS "updatedAt",
+        CASE WHEN c.location_role IN ('victim','victim_target') AND EXISTS (
+          SELECT 1 FROM incident_evidence loc WHERE loc.candidate_id=c.id
+            AND loc.evidence_kind='location_confirmation'
+        ) THEN c.location_name ELSE NULL END AS location,
+        c.location_precision AS "locationPrecision",
         CASE WHEN EXISTS (
           SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id
             AND p.source_type IN ('affected_organization','privacy_regulator','government')
@@ -61,7 +65,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
       ORDER BY e.published_at ASC NULLS LAST, e.retrieved_at ASC
     `;
     const incident = rows[0];
-    const timeline = [
+    const timeline: { date: string; label: string; source?: string; url?: string }[] = [
       incident.incidentDate ? { date: incident.incidentDate, label: "incident" } : null,
       incident.discoveredAt ? { date: incident.discoveredAt, label: "discovered" } : null,
       incident.reportedAt ? { date: incident.reportedAt, label: "reported" } : null,
@@ -69,7 +73,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
         date: item.publishedAt, label: "source-publication", source: item.name, url: item.url
       })),
       incident.updatedAt ? { date: incident.updatedAt, label: "record-updated" } : null
-    ].filter(Boolean).sort((a, b) => new Date(a!.date).getTime() - new Date(b!.date).getTime());
+    ].filter((event): event is { date: string; label: string; source?: string; url?: string } => Boolean(event))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
     return NextResponse.json({
       status: "ok", incident, evidence, timeline,
