@@ -33,7 +33,8 @@ type GlobeApi = {
   pointAltitude: (altitude: number) => GlobeApi;
   pointRadius: (radius: number) => GlobeApi;
   pointLabel: (accessor: (item: MapItem) => string) => GlobeApi;
-  onPointClick: (handler: (item: MapItem) => void) => GlobeApi;\n  pointOfView: (view: { lat: number; lng: number; altitude: number }, transitionDuration?: number) => GlobeApi;
+  onPointClick: (handler: (item: MapItem) => void) => GlobeApi;
+  pointOfView: (view: { lat: number; lng: number; altitude: number }, transitionDuration?: number) => GlobeApi;
   controls: () => GlobeControls | null;
   _destructor?: () => void;
 };
