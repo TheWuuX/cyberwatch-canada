@@ -532,7 +532,7 @@ export async function GET(request: NextRequest) {
           (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,published_at,independent_of_primary,owner_group)
           VALUES (${candidate[0].id},${source.key},${source.name},${article.url},'reputable_news',
             ${article.evidenceKind},${article.summary||article.title},${article.publishedAt}::timestamptz,TRUE,${source.ownerGroup})
-          ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,
+          ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,evidence_kind=EXCLUDED.evidence_kind,
             published_at=EXCLUDED.published_at,retrieved_at=NOW(),owner_group=EXCLUDED.owner_group`;
         candidatesSeen++;
       }
