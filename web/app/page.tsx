@@ -175,7 +175,7 @@ export default function Home() {
         </section>
 
         <section className="cw-metrics cw-command-metrics">
-          <article className="cw-metric"><span>VERIFIED VICTIM LOCATIONS</span><strong>{incidentCount}</strong><small>Evidence-backed · past six months</small><i className="metric-icon"><MapPin size={19}/></i></article>
+          <article className="cw-metric"><span>VERIFIED CANADIAN INCIDENTS</span><strong>{incidentCount}</strong><small>Confirmed or independently corroborated · past six months</small><i className="metric-icon"><MapPin size={19}/></i></article>
           <article className="cw-metric"><span>ALL SOURCE RECORDS</span><strong>{feed?.count ?? "—"}</strong><small>Official advisories and disclosures</small><i className="metric-icon"><Database size={19}/></i></article>
           <article className="cw-metric"><span>KNOWN EXPLOITED VULNERABILITIES</span><strong>{kevCount}</strong><small>CISA KEV catalogue</small><i className="metric-icon"><AlertTriangle size={19}/></i></article>
           <article className="cw-metric"><span>CONNECTED SOURCES</span><strong>{onlineSources}<em>/{totalSources}</em></strong><small>Current source availability</small><i className="metric-icon"><Radio size={19}/></i></article>
@@ -185,7 +185,7 @@ export default function Home() {
           <aside className="cw-panel cw-national">
             <div className="cw-kicker">NATIONAL THREAT OVERVIEW</div><h2>Canada watch</h2>
             <div className="cw-threat-state"><span className="cw-state-pulse"/><div><strong>{incidentCount ? "Verified activity" : "Monitoring active"}</strong><small>{incidentCount ? "Corroborated victim reports" : "No qualifying victim locations"}</small></div></div>
-            <div className="cw-national-stat"><span>Victim locations</span><strong>{incidentCount}</strong></div>
+            <div className="cw-national-stat"><span>Verified incidents</span><strong>{incidentCount}</strong></div>
             <div className="cw-national-stat"><span>Source records</span><strong>{feed?.count ?? "—"}</strong></div>
             <div className="cw-national-stat"><span>Source availability</span><strong>{onlineSources}/{totalSources}</strong></div>
             <div className="cw-legend"><span><i className="legend-victim"/> Verified victim</span><span><i className="legend-pending"/> Under review</span><span><i className="legend-source"/> Source monitoring</span></div>
