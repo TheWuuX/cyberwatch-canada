@@ -88,7 +88,7 @@ async function discoverQuebecOfficialDisclosures() {
 }
 
 const ALBERTA_BREACH_DECISIONS = "https://oipc.ab.ca/decisions/breach-notification-decisions/";
-const CYBER_TERMS = /cyber.?attack|cyber.?security incident|ransomware|credential stuffing|phishing|unauthori[sz]ed access|compromis(?:e|ed|ing)|malware|data exfiltration|hacked|network breach|security incident/i;
+const CYBER_TERMS = /cyber.?attack|cyber.?security incident|ransomware|credential stuffing|phishing|unauthori[sz]ed access.{0,80}(?:network|system|account|database|email)|(?:network|system|account|database|email).{0,80}unauthori[sz]ed access|compromis(?:e|ed|ing).{0,40}(?:account|network|system|email)|malware|data exfiltration|hacked|network breach|security incident|business email compromise|malicious code|threat actor/i;
 
 function htmlText(value: string) {
   return xmlText(value.replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -98,6 +98,19 @@ function htmlText(value: string) {
     .replace(/\s+/g, " ").trim());
 }
 
+function extractRecentIncidentDate(summary: string): string | null {
+  const cutoff = new Date(); cutoff.setMonth(cutoff.getMonth() - 6);
+  const iso = summary.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
+  const monthDate = summary.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(?:(\d{1,2})(?:st|nd|rd|th)?[,]?\s+)?(20\d{2})\b/i);
+  let date: Date | null = null;
+  if (iso) date = new Date(Date.UTC(Number(iso[1]), Number(iso[2])-1, Number(iso[3])));
+  else if (monthDate) {
+    const month = new Date(Date.parse(monthDate[1] + ' 1, 2000')).getUTCMonth();
+    date = new Date(Date.UTC(Number(monthDate[3]), month, Number(monthDate[2] || 1)));
+  }
+  if (!date || !Number.isFinite(date.getTime()) || date < cutoff || date > new Date(Date.now() + 86400000)) return null;
+  return date.toISOString();
+}
 async function discoverAlbertaBreachDecisions() {
   const response = await fetch(ALBERTA_BREACH_DECISIONS, {
     cache: "no-store", headers: { "user-agent": "CyberWatchCanada/1.0 (+https://cyberwatch-canada-web.vercel.app)" }
@@ -112,7 +125,8 @@ async function discoverAlbertaBreachDecisions() {
     const decisionId = htmlText(cells[0]);
     const organization = htmlText(cells[1]);
     const summary = htmlText(cells[2]);
-    if (!decisionId || !organization || !summary || !CYBER_TERMS.test(summary)) continue;
+    const incidentDate = extractRecentIncidentDate(summary);
+    if (!decisionId || !organization || !summary || !incidentDate || !CYBER_TERMS.test(summary)) continue;
     const href = row.match(/<a\b[^>]*href=["']([^"']+)["']/i)?.[1];
     const url = href ? new URL(href, ALBERTA_BREACH_DECISIONS).toString() : ALBERTA_BREACH_DECISIONS;
     const incidentType = /ransomware|encrypt/i.test(summary) ? "ransomware"
