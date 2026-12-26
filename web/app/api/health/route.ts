@@ -53,6 +53,9 @@ export async function GET() {
       discovery_url TEXT NOT NULL, enabled BOOLEAN NOT NULL DEFAULT TRUE, notes TEXT NOT NULL DEFAULT '',
       last_checked_at TIMESTAMPTZ, last_success_at TIMESTAMPTZ, last_error TEXT
     )`;
+    await sql`ALTER TABLE incident_evidence ADD COLUMN IF NOT EXISTS owner_group TEXT`;
+    await sql`ALTER TABLE incident_source_registry ADD COLUMN IF NOT EXISTS owner_group TEXT`;
+
     await sql`CREATE INDEX IF NOT EXISTS incident_candidates_date_status_idx ON incident_candidates (status, incident_date DESC)`;
     await sql`CREATE INDEX IF NOT EXISTS incident_evidence_candidate_kind_idx ON incident_evidence (candidate_id, evidence_kind)`;
     const [sources, runs] = await Promise.all([
