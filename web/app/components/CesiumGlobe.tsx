@@ -86,7 +86,7 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
         instance.entities.add({
           id: marker.id,
           name: marker.title,
-          description: marker.location ?? (fr ? "Lieu documenté de la victime ou cible" : "Documented victim or target location"),
+          description: marker.location ?? (fr ? "Repère d’observation publique" : "Public observation marker"),
           position: Cesium.Cartesian3.fromDegrees(marker.longitude, marker.latitude, 2500),
           point: { pixelSize: 11, color: Cesium.Color.fromCssColorString("#ff5968"), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
           label: { text: marker.location ?? marker.title, font: "11px sans-serif", fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -18), show: false, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6500000) }
@@ -132,6 +132,6 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
   return <div className="cw-cesium-wrap">
     <div ref={host} className="cw-cesium-canvas" role="img" aria-label={fr ? "Globe terrestre 3D interactif centré sur le Canada. Faites glisser pour tourner et utilisez la molette pour zoomer." : "Interactive 3D Earth centred on Canada. Drag to rotate and use the wheel to zoom."} />
     {status !== "ready" && <div className="cw-cesium-status">{status === "loading" ? (fr ? "Chargement du globe 3D…" : "Loading 3D Earth…") : (fr ? "Le globe 3D est indisponible. Vérifiez la connexion et actualisez." : "3D globe unavailable. Check connectivity and refresh.")}{error && <small>{error}</small>}</div>}
-    <div className="cw-cesium-attribution">ESRI World Imagery · CesiumJS · {markers.length} {fr ? "lieux vérifiés" : "verified locations"}</div>
+    <div className="cw-cesium-attribution">ESRI World Imagery · CesiumJS · {fr ? "vue nationale du Canada" : "Canada national view"}</div>
   </div>;
 }
