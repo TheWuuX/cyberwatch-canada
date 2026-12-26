@@ -10,6 +10,7 @@ type FeedItem = {
   verification: "official-source"; source: string; region: "Canada" | "International";
 };
 type FeedResponse = { status: string; generatedAt: string; lastCheckedAt: string; count: number; items: FeedItem[]; sourceHealth: Record<string, string> };
+const EMPTY_FEED_ITEMS: FeedItem[] = [];
 
 const copy = {
   en: {
@@ -121,7 +122,7 @@ export default function Home() {
 
       <section id="map" className="map-section">
         <div className="section-heading"><div><div className="eyebrow"><MapPin size={13} /> {t.mapEyebrow}</div><h2>{t.mapTitle}</h2></div><p>{t.mapDesc}</p></div>
-        <ThreatMap items={feed?.items ?? []} language={language} />
+        <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} />
         <p className="map-note">{t.mapNote}</p>
       </section>
 
