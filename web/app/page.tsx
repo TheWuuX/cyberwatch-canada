@@ -120,7 +120,7 @@ export default function Home() {
       <header className="cw-topbar">
         <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon"><ShieldCheck size={25}/></span><span><strong>CyberWatch <b>Canada</b></strong><small>DETECT · ANALYSE · PROTECT</small></span></a>
         <div className="cw-command-title"><span>CANADA&apos;S CYBER THREAT INTELLIGENCE</span><strong>National Command Centre</strong></div>
-        <nav className="cw-nav"><a className="active" href="#dashboard">Dashboard</a><a href="#map">Threat map</a><a href="#feed">Intelligence</a><a href="#coverage">Reports</a></nav>
+        <nav className="cw-nav"><a className="active" href="#dashboard">Dashboard</a><a href="#map">Threat map</a><a href="#feed">Intelligence feed</a><a href="#coverage">Reports</a><a href="#about">About</a><a href="#resources">Resources</a><a href="#contact">Contact</a></nav>
         <div className="cw-top-actions"><span className="cw-live"><i/>{loading ? t.loading : feed?.status === "live" ? t.live : t.unavailable}</span><button className="cw-lang" onClick={() => setLanguage(language === "en" ? "fr" : "en")}>{language === "en" ? "FR" : "EN"}</button></div>
       </header>
 
@@ -158,6 +158,10 @@ export default function Home() {
             <div className="cw-filters">{[["all",t.all],["canada",t.canada],["vulnerabilities",t.vulnerabilities]].map(([value,label])=><button key={value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{label}</button>)}</div>
             {loading ? <div className="cw-empty"><LoaderCircle className="spin" size={23}/><p>{t.loadingFeed}</p></div> : visibleItems.length===0 ? <div className="cw-empty"><Siren size={25}/><strong>{t.empty}</strong><p>{t.emptyDesc}</p></div> :
               <div className="cw-feed-list">{visibleItems.slice(0,8).map(item=><article className="cw-feed-item" key={item.id+item.source}><div className="cw-item-meta"><span>{item.category==="Canadian advisory"?t.advisory:item.category==="Canadian incident"?t.incident:t.kev}</span><time>{formatDate(item.publishedAt,language)}</time></div><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13}/></a></h3>{item.summary&&<p>{item.summary}</p>}<small>{item.source}</small></article>)}</div>}
+            <section className="cw-source-health" aria-label="Source health">
+              <div className="cw-source-health-head"><div><span className="cw-kicker">SYSTEM STATUS</span><h3>Source health</h3></div><span className="cw-source-health-count">{onlineSources}/{totalSources} online</span></div>
+              <div className="cw-source-health-list">{Object.entries(feed?.sourceHealth ?? {}).map(([name,status])=><div className="cw-source-health-row" key={name}><span><i className={status==="online"?"is-online":"is-offline"}/>{name.replaceAll("-"," ")}</span><small className={status==="online"?"is-online-text":"is-offline-text"}>{status==="online"?"ONLINE":"UNAVAILABLE"}</small></div>)}</div>
+            </section>
           </aside>
         </section>
 
