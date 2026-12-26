@@ -13,6 +13,9 @@ CREATE TABLE IF NOT EXISTS threat_records (
   first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   raw JSONB NOT NULL DEFAULT '{}'::jsonb,
+  location TEXT,
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
   PRIMARY KEY (source_key, external_id)
 );
 
