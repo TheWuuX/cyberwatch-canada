@@ -30,6 +30,48 @@ function link(block: string) {
 }
 
 
+const QUEBEC_OFFICIAL_DISCLOSURES = [
+  {
+    key: "quebec-ccq-2026",
+    sourceKey: "ccq-official",
+    sourceName: "Commission de la construction du Québec",
+    organization: "Commission de la construction du Québec",
+    title: "CCQ computer security incident — August 2026",
+    url: "https://www.ccq.org/en/Incident/Incident-securite-informatique-aout-2026",
+    incidentDate: "2026-08-24",
+    locationName: "Québec",
+    locationPrecision: "province" as const,
+    terms: /cyberattack|cyber.?attack|data theft|personal information.*stolen/i
+  },
+  {
+    key: "quebec-energir-2026",
+    sourceKey: "energir-official",
+    sourceName: "Énergir",
+    organization: "Énergir",
+    title: "Énergir customer portal cyber security incident — December 2026",
+    url: "https://energir.com/en/about/media/news/energir-provides-an-update-on-a-cyber-security-incident",
+    incidentDate: "2026-12-03",
+    locationName: "Montréal",
+    locationPrecision: "city" as const,
+    terms: /cyber security incident|unauthorized access to customer accounts/i
+  }
+];
+
+async function discoverQuebecOfficialDisclosures() {
+  const results = await Promise.allSettled(QUEBEC_OFFICIAL_DISCLOSURES.map(async (source) => {
+    const response = await fetch(source.url, {
+      cache: "no-store",
+      headers: { "user-agent": "CyberWatchCanada/1.0 (+https://cyber-watch-canada.vercel.app)" }
+    });
+    if (!response.ok) throw new Error(`${source.sourceKey} HTTP ${response.status}`);
+    const html = await response.text();
+    const summary = htmlText(html).slice(0, 2400);
+    if (!source.terms.test(summary)) throw new Error(`${source.sourceKey}: expected cyber-incident language not found`);
+    return { ...source, summary };
+  }));
+  return results;
+}
+
 const ALBERTA_BREACH_DECISIONS = "https://oipc.ab.ca/decisions/breach-notification-decisions/";
 const CYBER_TERMS = /cyber.?attack|cyber.?security incident|ransomware|credential stuffing|phishing|unauthori[sz]ed access|compromis(?:e|ed|ing)|malware|data exfiltration|hacked|network breach|security incident/i;
 
@@ -168,6 +210,8 @@ export async function GET(request: NextRequest) {
   await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes) VALUES
     ('opc-canada','Office of the Privacy Commissioner of Canada','privacy_regulator','https://www.priv.gc.ca/en/opc-actions-and-decisions/investigations/','Federal privacy investigations; verify cybersecurity relevance in the primary document.'),
     ('oipc-alberta','Office of the Information and Privacy Commissioner of Alberta','privacy_regulator','https://oipc.ab.ca/decisions/breach-notification-decisions/','Published breach decisions; exclude non-cyber privacy events.'),
+    ('ccq-official','Commission de la construction du Québec','affected_organization','https://www.ccq.org/en/Incident/Incident-securite-informatique-aout-2026','Official incident notice; primary evidence only, never independent corroboration.'),
+    ('energir-official','Énergir','affected_organization','https://energir.com/en/about/media/news/energir-provides-an-update-on-a-cyber-security-incident','Official incident notice; primary evidence only, never independent corroboration.'),
     ('ipc-ontario','Information and Privacy Commissioner of Ontario','privacy_regulator','https://www.ipc.on.ca/en/cases-of-note','Published case decisions; verify cyber incident details in the primary document.'),
     ('cyber-centre','Canadian Centre for Cyber Security','government','https://www.cyber.gc.ca/en/alerts-advisories','Threat advisories are not automatically confirmation of a victim incident.')
     ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
@@ -179,6 +223,39 @@ export async function GET(request: NextRequest) {
 
   try {
     const sources = await loadSources();
+    // Official Quebec disclosures are ingested as primary evidence only. They remain pending:
+    // no independent corroboration or independently supported map coordinates are inferred here.
+    const quebecResults = await discoverQuebecOfficialDisclosures();
+    for (let i = 0; i < QUEBEC_OFFICIAL_DISCLOSURES.length; i++) {
+      const source = QUEBEC_OFFICIAL_DISCLOSURES[i];
+      const outcome = quebecResults[i];
+      if (outcome.status === "rejected") {
+        errors++;
+        details[source.sourceKey] = String(outcome.reason).slice(0, 500);
+        await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,error_message)
+          VALUES (${source.sourceKey},${source.sourceName},'unavailable',NOW(),${details[source.sourceKey]})
+          ON CONFLICT (source_key) DO UPDATE SET status='unavailable',last_checked_at=NOW(),error_message=EXCLUDED.error_message`;
+        continue;
+      }
+      const item = outcome.value;
+      const candidate = await sql`INSERT INTO incident_candidates
+        (canonical_key,organization_name,incident_title,incident_summary,incident_type,incident_date,status,confidence_score,location_name,location_precision)
+        VALUES (${item.key},${item.organization},${item.title},${item.summary},'data-breach',${item.incidentDate}::date,'pending',45,${item.locationName},${item.locationPrecision})
+        ON CONFLICT (canonical_key) DO UPDATE SET
+          organization_name=EXCLUDED.organization_name,incident_title=EXCLUDED.incident_title,
+          incident_summary=EXCLUDED.incident_summary,updated_at=NOW()
+        RETURNING id`;
+      await sql`INSERT INTO incident_evidence
+        (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,independent_of_primary)
+        VALUES (${candidate[0].id},${item.sourceKey},${item.sourceName},${item.url},'affected_organization',
+          'incident_confirmation',${item.summary.slice(0,1200)},FALSE)
+        ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,retrieved_at=NOW()`;
+      await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
+        VALUES (${item.sourceKey},${item.sourceName},'online',NOW(),NOW(),1,NULL)
+        ON CONFLICT (source_key) DO UPDATE SET status='online',last_checked_at=NOW(),last_success_at=NOW(),records_seen=1,error_message=NULL`;
+      details[item.sourceKey] = "1 official Quebec incident disclosure indexed as pending primary evidence";
+    }
+
     // Alberta OIPC decisions are official discovery evidence. Keep each result pending:
     // one regulator publication alone is not sufficient for automatic publication or map placement.
     try {
