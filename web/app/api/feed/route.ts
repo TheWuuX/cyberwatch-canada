@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
   if (process.env.DATABASE_URL) {
     try {
       const sql = neon(process.env.DATABASE_URL);
-      await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT CHECK (location_role IN ('victim_target'))`;
+      await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT`;
       await sql`ALTER TABLE incident_evidence ADD COLUMN IF NOT EXISTS owner_group TEXT`;
       await sql`ALTER TABLE incident_source_registry ADD COLUMN IF NOT EXISTS owner_group TEXT`;
 
@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
         'corroborated-incident' AS verification, 'Independent corroborating sources' AS source,
         'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.latitude, c.longitude
         FROM incident_candidates c
-        WHERE c.status='verified' AND c.location_role='victim_target'
+        WHERE c.status='verified' AND c.location_role='victim'
           AND c.incident_date >= NOW() - INTERVAL '6 months'
           AND c.latitude IS NOT NULL AND c.longitude IS NOT NULL
           AND c.location_name IS NOT NULL
@@ -123,9 +123,9 @@ export async function GET(request: NextRequest) {
         ORDER BY c.incident_date DESC LIMIT 300`;
       const combinedItems = [...verifiedIncidents, ...rows];
       const health = await sql`SELECT source_key,status,last_checked_at FROM source_health`;
-      const sourceHealth = Object.fromEntries(health.map((row) => [row.source_key === "cccs" ? "canadianCyberCentre" : "cisaKev", row.status]));
+      const sourceHealth = Object.fromEntries(health.map((row) => [row.source_key, row.status]));
       return NextResponse.json({
-        status: Object.values(sourceHealth).length === 2 && Object.values(sourceHealth).every((v) => v === "online") ? "live" : "partial",
+        status: health.length > 0 && Object.values(sourceHealth).every((v) => v === "online") ? "live" : "partial",
         language, publicationPolicy: "Only records directly published in configured authoritative feeds are returned.",
         generatedAt: new Date().toISOString(),
         lastCheckedAt: health.length ? new Date(Math.max(...health.map((row) => new Date(row.last_checked_at as string).getTime()))).toISOString() : null,
