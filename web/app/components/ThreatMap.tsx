@@ -147,14 +147,14 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
 
   return (
     <div className="globe-frame">
-      <div ref={globeElement} className="threat-globe" role="img" aria-label={language === "fr" ? "Globe interactif des cybermenaces montrant les lieux des victimes ou des cibles, et non l’origine des attaques" : "Interactive cyber threat globe showing verified victim locations, not targets or attack origins"} />
+      <div ref={globeElement} className="threat-globe" role="img" aria-label={language === "fr" ? "Globe interactif des cybermenaces montrant les lieux des victimes ou des cibles, et non l’origine des attaques" : "Interactive cyber threat globe showing verified victim locations only"} />
       {globeReady && mappedItems.length === 0 && (
-        <div className="globe-empty">{language === "fr" ? "Aucun lieu de victime ou de cible corroboré des six derniers mois à afficher." : "No corroborated victim or target locations from the past six months to plot yet."}</div>
+        <div className="globe-empty">{language === "fr" ? "Aucun lieu de victime corroboré des six derniers mois à afficher." : "No corroborated victim locations from the past six months to plot yet."}</div>
       )}
       {globeError && <div className="globe-empty">{language === "fr" ? "Le globe interactif est temporairement indisponible." : "The interactive globe is temporarily unavailable."}</div>}
       <div className="globe-legend">
         <span><i className="map-dot" /> {mappedItems.length} {language === "fr" ? "lieux des victimes uniquement" : "victim locations"}</span>
-        <span>{language === "fr" ? "Les marqueurs indiquent uniquement les lieux des victimes, jamais les cibles ni l’origine de l’attaque · Faites glisser pour tourner" : "Pins show victims only, never targets or attack origins · Drag to rotate"}</span>
+        <span>{language === "fr" ? "Les marqueurs indiquent uniquement les lieux des victimes, jamais l’origine de l’attaque · Faites glisser pour tourner" : "Pins show verified victim locations only · Drag to rotate"}</span>
       </div>
     </div>
   );
