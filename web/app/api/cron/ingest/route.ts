@@ -310,10 +310,10 @@ export async function GET(request: NextRequest) {
       details[item.sourceKey]="Independent corroboration source checked";
     }
 
-    // Headquarters addresses are never incident locations. Only independently sourced victim-site evidence may populate coordinates.
+    // Publish incidents once two independent publisher ownership groups corroborate them.
+    // Victim-site coordinates are optional and are used only by the globe when separately evidenced.
     await sql`UPDATE incident_candidates c SET status='verified',published_at=COALESCE(c.published_at,NOW()),updated_at=NOW()
       WHERE c.canonical_key IN ('quebec-ccq-2026','quebec-energir-2026')
-      AND EXISTS (SELECT 1 FROM incident_evidence l WHERE l.candidate_id=c.id AND l.evidence_kind='location_confirmation')
       AND (SELECT COUNT(DISTINCT e.owner_group) FROM incident_evidence e WHERE e.candidate_id=c.id
         AND e.independent_of_primary=TRUE AND e.evidence_kind='incident_confirmation' AND e.owner_group IS NOT NULL)>=2`;
     // Alberta OIPC decisions are official discovery evidence. Keep each result pending:
