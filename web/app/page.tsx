@@ -179,7 +179,7 @@ export default function Home() {
   return (
     <main className="cw-app cw-command">
       <header className="cw-topbar">
-        <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon"><ShieldCheck size={25}/></span><span><strong>CyberWatch <b>Canada</b></strong><small>DETECT · ANALYSE · PROTECT</small></span></a>
+        <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon cw-maple-brand" aria-hidden="true"><svg viewBox="0 0 64 64" role="presentation"><path d="M32 3 37 17 49 10 46 25 61 27 49 38 54 49 38 46 35 61 29 61 26 46 10 49 15 38 3 27 18 25 15 10 27 17Z" fill="currentColor"/><path d="M29 45h6l2 12H27Z" fill="currentColor"/></svg></span><span><strong>CyberWatch <b>Canada</b></strong><small>DETECT · ANALYSE · PROTECT</small></span></a>
         <div className="cw-command-title"><span>CANADA&apos;S CYBER THREAT INTELLIGENCE</span><strong>National Command Centre</strong></div>
         <nav className="cw-nav"><a className="active" href="#dashboard">Dashboard</a><a href="#map">Threat map</a><a href="#feed">Intelligence feed</a><a href="#coverage">Reports</a><a href="#about">About</a><a href="#resources">Resources</a><a href="#contact">Contact</a></nav>
         <div className="cw-top-actions"><span className="cw-live"><i/>{loading ? t.loading : feed?.status === "live" ? t.live : t.unavailable}</span><button className="cw-lang" onClick={() => setLanguage(language === "en" ? "fr" : "en")}>{language === "en" ? "FR" : "EN"}</button></div>
