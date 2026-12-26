@@ -147,7 +147,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
 
   return (
     <div className="globe-frame">
-      <div ref={globeElement} className="threat-globe" role="img" aria-label={language === "fr" ? "Globe interactif des cybermenaces montrant les lieux des victimes ou des cibles, et non l’origine des attaques" : "Interactive cyber threat globe showing verified victim locations only"} />
+      <div ref={globeElement} className="threat-globe" role="img" aria-label={language === "fr" ? "Globe interactif montrant uniquement les lieux des victimes vérifiés indépendamment, sans siège social ni origine de l’attaque" : "Interactive globe showing independently verified victim locations only; no headquarters or attacker-origin markers"} />
       {globeReady && mappedItems.length === 0 && (
         <div className="globe-empty">{language === "fr" ? "Aucun lieu de victime corroboré des six derniers mois à afficher." : "No corroborated victim locations from the past six months to plot yet."}</div>
       )}
