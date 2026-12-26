@@ -102,7 +102,17 @@ export default function Home() {
 
   const onlineSources = Object.values(feed?.sourceHealth ?? {}).filter((value) => value === "online").length;
   const totalSources = Object.keys(feed?.sourceHealth ?? {}).length;
-  const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && item.verification === "corroborated-incident").length;\n  const monthlyTrend = useMemo(() => {\n    const now = new Date();\n    return Array.from({ length: 6 }, (_, index) => {\n      const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - index), 1));\n      const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;\n      const count = (feed?.items ?? []).filter(item => item.publishedAt && item.publishedAt.slice(0, 7) === key).length;\n      return { label: new Intl.DateTimeFormat(language === "fr" ? "fr-CA" : "en-CA", { month: "short", timeZone: "UTC" }).format(date), count };\n    });\n  }, [feed, language]);\n  const trendMax = Math.max(1, ...monthlyTrend.map(point => point.count));
+  const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && item.verification === "corroborated-incident").length;
+  const monthlyTrend = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - index), 1));
+      const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+      const count = (feed?.items ?? []).filter(item => item.publishedAt && item.publishedAt.slice(0, 7) === key).length;
+      return { label: new Intl.DateTimeFormat(language === "fr" ? "fr-CA" : "en-CA", { month: "short", timeZone: "UTC" }).format(date), count };
+    });
+  }, [feed, language]);
+  const trendMax = Math.max(1, ...monthlyTrend.map(point => point.count));
   const advisoryCount = (feed?.items ?? []).filter((item) => item.category === "Canadian advisory").length;
   const kevCount = (feed?.items ?? []).filter((item) => item.category === "Known exploited vulnerability").length;
 
@@ -128,7 +138,8 @@ export default function Home() {
 
       <section className="command-grid">
         <aside className="command-left">
-          <article className="command-panel activity-panel"><div className="panel-title"><Activity size={18} /><h2>{t.activityTitle}</h2></div><strong className="activity-number">{incidentCount}</strong><p>{incidentCount ? t.activityNote : t.activityQuiet}</p><div className="activity-meter"><i style={{ width: `${Math.min(100, incidentCount * 12)}%` }} /></div></article>\n          <article className="command-panel overview-panel"><div className="panel-title"><ShieldCheck size={18} /><h2>{t.coverageTitle}</h2></div>
+          <article className="command-panel activity-panel"><div className="panel-title"><Activity size={18} /><h2>{t.activityTitle}</h2></div><strong className="activity-number">{incidentCount}</strong><p>{incidentCount ? t.activityNote : t.activityQuiet}</p><div className="activity-meter"><i style={{ width: `${Math.min(100, incidentCount * 12)}%` }} /></div></article>
+          <article className="command-panel overview-panel"><div className="panel-title"><ShieldCheck size={18} /><h2>{t.coverageTitle}</h2></div>
             <div className="coverage-stat"><span>{t.categories[0]}</span><strong>{advisoryCount}</strong></div>
             <div className="coverage-stat"><span>{t.categories[1]}</span><strong>{kevCount}</strong></div>
             <div className="coverage-stat"><span>{t.categories[2]}</span><strong>{incidentCount}</strong></div>
