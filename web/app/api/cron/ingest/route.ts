@@ -34,11 +34,11 @@ const ALBERTA_BREACH_DECISIONS = "https://oipc.ab.ca/decisions/breach-notificati
 const CYBER_TERMS = /cyber.?attack|cyber.?security incident|ransomware|credential stuffing|phishing|unauthori[sz]ed access|compromis(?:e|ed|ing)|malware|data exfiltration|hacked|network breach|security incident/i;
 
 function htmlText(value: string) {
-  return xmlText(value.replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+  return xmlText(value.replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&#8217;/g, "'")
     .replace(/&#8211;/g, "-").replace(/&#8220;|&#8221;/g, '"')
-    .replace(/\\s+/g, " ").trim());
+    .replace(/\s+/g, " ").trim());
 }
 
 async function discoverAlbertaBreachDecisions() {
@@ -48,15 +48,15 @@ async function discoverAlbertaBreachDecisions() {
   if (!response.ok) throw new Error(`Alberta OIPC HTTP ${response.status}`);
   const html = await response.text();
   const found: Array<{ key: string; organization: string; title: string; summary: string; url: string; incidentType: string }> = [];
-  for (const rowMatch of html.matchAll(/<tr\\b[^>]*>([\\s\\S]*?)<\\/tr>/gi)) {
+  for (const rowMatch of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
     const row = rowMatch[1];
-    const cells = [...row.matchAll(/<td\\b[^>]*>([\\s\\S]*?)<\\/td>/gi)].map((m) => m[1]);
+    const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
     if (cells.length < 3) continue;
     const decisionId = htmlText(cells[0]);
     const organization = htmlText(cells[1]);
     const summary = htmlText(cells[2]);
     if (!decisionId || !organization || !summary || !CYBER_TERMS.test(summary)) continue;
-    const href = row.match(/<a\\b[^>]*href=["']([^"']+)["']/i)?.[1];
+    const href = row.match(/<a\b[^>]*href=["']([^"']+)["']/i)?.[1];
     const url = href ? new URL(href, ALBERTA_BREACH_DECISIONS).toString() : ALBERTA_BREACH_DECISIONS;
     const incidentType = /ransomware|encrypt/i.test(summary) ? "ransomware"
       : /phishing/i.test(summary) ? "phishing"
