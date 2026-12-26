@@ -120,14 +120,14 @@ export default function Home() {
     <main className="cw-app cw-command">
       <header className="cw-topbar">
         <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon"><ShieldCheck size={25}/></span><span><strong>CyberWatch <b>Canada</b></strong><small>DETECT · ANALYSE · PROTECT</small></span></a>
-        <div className="cw-command-title"><span>CANADA'S CYBER THREAT INTELLIGENCE</span><strong>National Command Centre</strong></div>
+        <div className="cw-command-title"><span>CANADA&apos;S CYBER THREAT INTELLIGENCE</span><strong>National Command Centre</strong></div>
         <nav className="cw-nav"><a className="active" href="#dashboard">Dashboard</a><a href="#map">Threat map</a><a href="#feed">Intelligence</a><a href="#coverage">Reports</a></nav>
         <div className="cw-top-actions"><span className="cw-live"><i/>{loading ? t.loading : feed?.status === "live" ? t.live : t.unavailable}</span><button className="cw-lang" onClick={() => setLanguage(language === "en" ? "fr" : "en")}>{language === "en" ? "FR" : "EN"}</button></div>
       </header>
 
       <div className="cw-main cw-command-main">
         <section id="dashboard" className="cw-welcome cw-command-welcome">
-          <div><div className="cw-kicker">CANADIAN CYBER THREAT LANDSCAPE <span className="cw-live-pill">● LIVE MONITORING</span></div><h1>National threat overview<span>.</span></h1><p>Verified public-source intelligence for Canada's digital infrastructure.</p></div>
+          <div><div className="cw-kicker">CANADIAN CYBER THREAT LANDSCAPE <span className="cw-live-pill">● LIVE MONITORING</span></div><h1>National threat overview<span>.</span></h1><p>Verified public-source intelligence for Canada&apos;s digital infrastructure.</p></div>
           <div className="cw-updated"><span>LAST SOURCE CHECK</span><strong>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>{loading ? t.loading : feed?.status === "live" ? "Sources responding" : "Partial source availability"}</small></div>
         </section>
 
