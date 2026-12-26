@@ -117,62 +117,57 @@ export default function Home() {
   const kevCount = (feed?.items ?? []).filter((item) => item.category === "Known exploited vulnerability").length;
 
   return (
-    <main className="cw-app">
+    <main className="cw-app cw-command">
       <header className="cw-topbar">
-        <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon"><ShieldCheck size={25}/></span><span><strong>CyberWatch <b>Canada</b></strong><small>MONITOR · VERIFY · PROTECT</small></span></a>
-        <nav className="cw-nav"><a className="active" href="#dashboard">Overview</a><a href="#map">Victim map</a><a href="#feed">Intelligence feed</a><a href="#coverage">Coverage</a></nav>
+        <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon"><ShieldCheck size={25}/></span><span><strong>CyberWatch <b>Canada</b></strong><small>DETECT · ANALYSE · PROTECT</small></span></a>
+        <div className="cw-command-title"><span>CANADA'S CYBER THREAT INTELLIGENCE</span><strong>National Command Centre</strong></div>
+        <nav className="cw-nav"><a className="active" href="#dashboard">Dashboard</a><a href="#map">Threat map</a><a href="#feed">Intelligence</a><a href="#coverage">Reports</a></nav>
         <div className="cw-top-actions"><span className="cw-live"><i/>{loading ? t.loading : feed?.status === "live" ? t.live : t.unavailable}</span><button className="cw-lang" onClick={() => setLanguage(language === "en" ? "fr" : "en")}>{language === "en" ? "FR" : "EN"}</button></div>
       </header>
 
-      <div className="cw-layout">
-        <aside className="cw-sidebar">
-          <span className="cw-side-label">COMMAND</span>
-          <a className="selected" href="#dashboard"><Activity size={16}/> Dashboard</a>
-          <a href="#map"><MapPin size={16}/> Victim locations</a>
-          <a href="#feed"><Radio size={16}/> Source reports</a>
-          <a href="#coverage"><Database size={16}/> Source health</a>
-          <div className="cw-side-rule"/>
-          <span className="cw-side-label">MONITORING</span>
-          <div className="cw-side-status"><i/> Public sources</div>
-          <div className="cw-side-foot">Canada<br/>UTC timestamps<br/>Public-source intelligence</div>
-        </aside>
+      <div className="cw-main cw-command-main">
+        <section id="dashboard" className="cw-welcome cw-command-welcome">
+          <div><div className="cw-kicker">CANADIAN CYBER THREAT LANDSCAPE <span className="cw-live-pill">● LIVE MONITORING</span></div><h1>National threat overview<span>.</span></h1><p>Verified public-source intelligence for Canada's digital infrastructure.</p></div>
+          <div className="cw-updated"><span>LAST SOURCE CHECK</span><strong>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>{loading ? t.loading : feed?.status === "live" ? "Sources responding" : "Partial source availability"}</small></div>
+        </section>
 
-        <div className="cw-main">
-          <section id="dashboard" className="cw-welcome">
-            <div><div className="cw-kicker">CANADIAN CYBER THREAT INTELLIGENCE</div><h1>National threat overview<span>.</span></h1><p>Monitor public reporting. Verify incidents. Track affected Canadian organizations.</p></div>
-            <div className="cw-updated"><span>LAST SOURCE CHECK</span><strong>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>{loading ? t.loading : feed?.status === "live" ? "Sources responding" : "Source status unavailable"}</small></div>
-          </section>
+        <section className="cw-metrics cw-command-metrics">
+          <article className="cw-metric"><span>VERIFIED VICTIM LOCATIONS</span><strong>{incidentCount}</strong><small>Evidence-backed · past six months</small><i className="metric-icon"><MapPin size={19}/></i></article>
+          <article className="cw-metric"><span>CANADIAN SOURCE RECORDS</span><strong>{feed?.count ?? "—"}</strong><small>Official advisories and disclosures</small><i className="metric-icon"><Database size={19}/></i></article>
+          <article className="cw-metric"><span>KNOWN EXPLOITED VULNERABILITIES</span><strong>{kevCount}</strong><small>CISA KEV catalogue</small><i className="metric-icon"><AlertTriangle size={19}/></i></article>
+          <article className="cw-metric"><span>CONNECTED SOURCES</span><strong>{onlineSources}<em>/{totalSources}</em></strong><small>Current source availability</small><i className="metric-icon"><Radio size={19}/></i></article>
+        </section>
 
-          <section className="cw-metrics">
-            <article className="cw-metric"><span>VERIFIED VICTIM LOCATIONS</span><strong>{incidentCount}</strong><small>Past six months · evidence-backed only</small><i className="metric-icon"><MapPin size={19}/></i></article>
-            <article className="cw-metric"><span>SOURCE RECORDS</span><strong>{feed?.count ?? "—"}</strong><small>Advisories and vulnerability reports</small><i className="metric-icon"><Database size={19}/></i></article>
-            <article className="cw-metric"><span>KNOWN EXPLOITED VULNERABILITIES</span><strong>{kevCount}</strong><small>CISA KEV catalogue records</small><i className="metric-icon"><AlertTriangle size={19}/></i></article>
-            <article className="cw-metric"><span>CONNECTED SOURCES</span><strong>{onlineSources}<em>/{totalSources}</em></strong><small>{totalSources ? "Live source connectivity" : "Status unavailable"}</small><i className="metric-icon"><Radio size={19}/></i></article>
-          </section>
+        <section className="cw-command-grid">
+          <aside className="cw-panel cw-national">
+            <div className="cw-kicker">NATIONAL THREAT OVERVIEW</div><h2>Canada watch</h2>
+            <div className="cw-threat-state"><span className="cw-state-pulse"/><div><strong>{incidentCount ? "Verified activity" : "Monitoring active"}</strong><small>{incidentCount ? "Corroborated victim reports" : "No qualifying victim locations"}</small></div></div>
+            <div className="cw-national-stat"><span>Victim locations</span><strong>{incidentCount}</strong></div>
+            <div className="cw-national-stat"><span>Source records</span><strong>{feed?.count ?? "—"}</strong></div>
+            <div className="cw-national-stat"><span>Source availability</span><strong>{onlineSources}/{totalSources}</strong></div>
+            <div className="cw-legend"><span><i className="legend-victim"/> Verified victim</span><span><i className="legend-pending"/> Under review</span><span><i className="legend-source"/> Source monitoring</span></div>
+            <div className="cw-national-note"><ShieldCheck size={17}/><span>Only corroborated incidents with evidence-backed victim locations are mapped. No attacker-origin pins.</span></div>
+          </aside>
 
-          <section className="cw-workspace">
-            <article id="map" className="cw-panel cw-map">
-              <div className="cw-panel-head"><div><span className="cw-kicker">GEOGRAPHIC INTELLIGENCE</span><h2>Canadian victim locations</h2><p>Only independently corroborated incidents with evidence-supported victim locations are plotted. Attack origins and target-only locations are excluded.</p></div><span className="cw-period">LAST 6 MONTHS</span></div>
-              <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language}/>
-              <div className="cw-map-foot"><span><i/> Victim locations only</span><span>Drag to rotate · Select a pin for its source</span></div>
-            </article>
+          <article id="map" className="cw-panel cw-map cw-command-map">
+            <div className="cw-panel-head"><div><span className="cw-kicker">GEOSPATIAL INTELLIGENCE</span><h2>Canadian victim locations</h2><p>Six-month incident view · locations confirmed by independent sources only</p></div><span className="cw-period">LAST 6 MONTHS</span></div>
+            <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language}/>
+          </article>
 
-            <aside id="feed" className="cw-panel cw-feed">
-              <div className="cw-feed-head"><div><span className="cw-kicker">LATEST SOURCE REPORTS</span><h2>Intelligence feed</h2><small>Newest reports first</small></div><button className="cw-refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}</button></div>
-              <div className="cw-filters">{[["all",t.all],["canada",t.canada],["vulnerabilities",t.vulnerabilities]].map(([value,label])=><button key={value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{label}</button>)}</div>
-              {loading ? <div className="cw-empty"><LoaderCircle className="spin" size={23}/><p>{t.loadingFeed}</p></div> : visibleItems.length===0 ? <div className="cw-empty"><Siren size={25}/><strong>{t.empty}</strong><p>{t.emptyDesc}</p></div> :
-                <div className="cw-feed-list">{visibleItems.slice(0,7).map(item=><article className="cw-feed-item" key={item.id+item.source}><div className="cw-item-meta"><span>{item.category==="Canadian advisory"?t.advisory:item.category==="Canadian incident"?t.incident:t.kev}</span><time>{formatDate(item.publishedAt,language)}</time></div><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13}/></a></h3>{item.summary&&<p>{item.summary}</p>}<small>{item.source}</small></article>)}</div>}
-            </aside>
-          </section>
+          <aside id="feed" className="cw-panel cw-feed cw-command-feed">
+            <div className="cw-feed-head"><div><span className="cw-kicker">LIVE INTELLIGENCE</span><h2>Latest reports</h2><small>Verified public-source updates</small></div><button className="cw-refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}</button></div>
+            <div className="cw-filters">{[["all",t.all],["canada",t.canada],["vulnerabilities",t.vulnerabilities]].map(([value,label])=><button key={value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{label}</button>)}</div>
+            {loading ? <div className="cw-empty"><LoaderCircle className="spin" size={23}/><p>{t.loadingFeed}</p></div> : visibleItems.length===0 ? <div className="cw-empty"><Siren size={25}/><strong>{t.empty}</strong><p>{t.emptyDesc}</p></div> :
+              <div className="cw-feed-list">{visibleItems.slice(0,8).map(item=><article className="cw-feed-item" key={item.id+item.source}><div className="cw-item-meta"><span>{item.category==="Canadian advisory"?t.advisory:item.category==="Canadian incident"?t.incident:t.kev}</span><time>{formatDate(item.publishedAt,language)}</time></div><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13}/></a></h3>{item.summary&&<p>{item.summary}</p>}<small>{item.source}</small></article>)}</div>}
+          </aside>
+        </section>
 
-          <section id="coverage" className="cw-lower">
-            <article className="cw-panel cw-coverage"><span className="cw-kicker">NATIONAL MONITORING</span><h2>Coverage snapshot</h2><div><span>Canadian advisories</span><strong>{advisoryCount}</strong></div><div><span>Known exploited vulnerabilities</span><strong>{kevCount}</strong></div><div><span>Corroborated incidents</span><strong>{incidentCount}</strong></div><small>Counts reflect records returned by connected sources, not estimates.</small></article>
-            <article className="cw-panel cw-sources"><span className="cw-kicker">CONNECTIVITY</span><h2>Source health</h2>{Object.entries(feed?.sourceHealth??{}).map(([name,status])=><div key={name}><span>{name==="canadianCyberCentre"?"Canadian Cyber Centre":name==="cisaKev"?"CISA KEV":name}</span><strong className={status==="online"?"ok":"bad"}>{status==="online"?"ONLINE":"UNAVAILABLE"}</strong></div>)}{!totalSources&&<p>{loading?t.loading:t.unavailable}</p>}</article>
-            <article className="cw-panel cw-principles"><span className="cw-kicker">PUBLISHING STANDARD</span><h2>Signal over noise.</h2><p>Official advisories are not proof of a cyber incident. Victim pins require independent incident corroboration and a source-supported location.</p><ul><li>Unverified claims remain unpublished.</li><li>Threat-actor attribution requires evidence.</li><li>Victim locations only — never attack origins.</li></ul></article>
-          </section>
-
-          <footer className="cw-footer"><span><ShieldCheck size={18}/> CyberWatch Canada</span><small>Independent public-source awareness project · Canada</small><small>MONITOR · VERIFY · PROTECT</small></footer>
-        </div>
+        <section id="coverage" className="cw-command-lower">
+          <article className="cw-panel cw-trends"><span className="cw-kicker">REPORTING ACTIVITY</span><h2>Source reporting trends</h2><p>Records received by month. Advisory and vulnerability records are not incident counts.</p><div className="cw-trend-bars">{monthlyTrend.map((point,index)=><div className="cw-trend-column" key={point.label+index}><strong>{point.count}</strong><div className="cw-trend-track"><i style={{height:`${Math.max(4,point.count/trendMax*100)}%`}}/></div><small>{point.label}</small></div>)}</div></article>
+          <article className="cw-panel cw-sectors"><span className="cw-kicker">MONITORING SCOPE</span><h2>Priority sectors</h2><p>Coverage priorities, not confirmed incident counts.</p>{[["Government",Landmark],["Healthcare",HeartPulse],["Finance",Building2],["Critical infrastructure",Activity]].map(([label,Icon])=>{const SectorIcon=Icon as typeof Landmark;return <div className="cw-sector-row" key={label as string}><SectorIcon size={16}/><span>{label as string}</span><b>MONITORING</b></div>})}</article>
+          <article className="cw-panel cw-insights"><span className="cw-kicker">CYBERWATCH INSIGHTS</span><h2>Signal over noise.</h2><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Official advisories are action signals, not proof of a confirmed incident.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Victim pins require independent corroboration and an evidence-backed location.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Unverified claims and unsupported actor attributions remain unpublished.</span></div></article>
+        </section>
+        <footer className="cw-footer"><span><ShieldCheck size={18}/> CyberWatch Canada</span><small>Independent public-source awareness project · Canada</small><small>DETECT · ANALYSE · PROTECT</small></footer>
       </div>
     </main>
   );
