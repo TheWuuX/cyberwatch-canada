@@ -90,6 +90,7 @@ export async function GET(request: NextRequest) {
   if (process.env.DATABASE_URL) {
     try {
       const sql = neon(process.env.DATABASE_URL);
+      await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT CHECK (location_role IN ('victim_target'))`;
       const rows = await sql`SELECT external_id AS id,title,summary,source_url AS url,
         source_published_at AS "publishedAt",category,verification,source_name AS source,region,location,latitude,longitude
         FROM threat_records ORDER BY source_published_at DESC NULLS LAST LIMIT 500`;
