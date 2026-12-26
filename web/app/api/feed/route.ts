@@ -108,7 +108,7 @@ export async function GET(request: NextRequest) {
           ORDER BY e.published_at DESC NULLS LAST LIMIT 1
         ), c.location_evidence_url) AS url,
         COALESCE(c.incident_date,c.reported_at) AS "publishedAt", 'Canadian incident' AS category,
-        CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type='affected_organization' AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN 'confirmed-incident' ELSE 'corroborated-incident' END AS verification,\n        CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type='affected_organization' AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN 'Affected organization disclosure' ELSE 'Independent corroborating sources' END AS source,
+        CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type IN ('affected_organization','privacy_regulator','government') AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN 'confirmed-incident' ELSE 'corroborated-incident' END AS verification,\n        CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type='affected_organization' AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN 'Affected organization disclosure' ELSE 'Independent corroborating sources' END AS source,
         'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.latitude, c.longitude
         FROM incident_candidates c
         WHERE c.status='verified'
