@@ -112,29 +112,32 @@ function extractRecentIncidentDate(summary: string): string | null {
   return date.toISOString();
 }
 async function discoverOpcCanadaIncidents() {
-  const response = await fetch("https://www.priv.gc.ca/en/opc-news/news-and-announcements/", { cache: "no-store", headers: { "user-agent": "CyberWatchCanada/1.0" } });
+  const response = await fetch("https://www.priv.gc.ca/en/opc-news/news-and-announcements/", { cache: "no-store", headers: { "user-agent": "Mozilla/5.0 (compatible; CyberWatchCanada/1.0)", "accept": "text/html,application/xhtml+xml" } });
   if (!response.ok) throw new Error(`Federal OPC HTTP ${response.status}`);
   const html = await response.text();
   const found: Array<{key:string; organization:string; title:string; summary:string; url:string; reportedAt:string; incidentType:string}> = [];
   for (const match of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const title = htmlText(match[2]);
     if (!title || !/cyber.?attack|cyber.?incident|ransomware|data breach|hacked|unauthori[sz]ed access/i.test(title)) continue;
-    const start = match.index ?? 0;
-    const context = htmlText(html.slice(start, Math.min(html.length, start + 5000)));
-    if (!/cyber.?attack|cyber.?incident|ransomware|data breach|hacked|unauthori[sz]ed access/i.test(context)) continue;
-    const reportedAt = extractRecentIncidentDate(context);
-    if (!reportedAt) continue;
-    const organization = inferOrganization(title + " " + context);
+    if (/satisfied with|enhanced security measures|commitment|follow.?up|concludes? .*investigation|remediation/i.test(title)) continue;
+    const organization = inferOrganization(title);
     if (!organization) continue;
     const url = new URL(match[1], "https://www.priv.gc.ca").toString();
-    const incidentType = /ransomware/i.test(context) ? "ransomware" : /phishing/i.test(context) ? "phishing" : "data-breach";
+    const articleResponse = await fetch(url, { cache: "no-store", headers: { "user-agent": "Mozilla/5.0 (compatible; CyberWatchCanada/1.0)", "accept": "text/html,application/xhtml+xml" } });
+    if (!articleResponse.ok) continue;
+    const articleText = htmlText(await articleResponse.text());
+    const reportedAt = extractRecentIncidentDate(articleText);
+    if (!reportedAt) continue;
+    const titleIndex = articleText.indexOf(title);
+    const summary = (titleIndex >= 0 ? articleText.slice(titleIndex, titleIndex + 1800) : articleText.slice(0,1800));
+    const incidentType = /ransomware/i.test(summary) ? "ransomware" : /phishing/i.test(summary) ? "phishing" : "data-breach";
     const key = "opc-canada:" + normalizedKey(organization) + ":" + reportedAt.slice(0,7);
-    found.push({key,organization,title,summary:context.slice(0,2200),url,reportedAt,incidentType});
+    found.push({key,organization,title,summary,url,reportedAt,incidentType});
   }
   return [...new Map(found.map(item => [item.key,item])).values()];
 }
 async function discoverOntarioIpcIncidents() {
-  const response = await fetch("https://www.ipc.on.ca/en/whats-new", { cache: "no-store", headers: { "user-agent": "CyberWatchCanada/1.0" } });
+  const response = await fetch("https://www.ipc.on.ca/en/whats-new", { cache: "no-store", headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36", "accept": "text/html,application/xhtml+xml", "accept-language": "en-CA,en;q=0.9" } });
   if (!response.ok) throw new Error(`Ontario IPC HTTP ${response.status}`);
   const html = await response.text();
   const found: Array<{key:string; organization:string; title:string; summary:string; url:string; reportedAt:string; incidentType:string}> = [];
@@ -142,7 +145,7 @@ async function discoverOntarioIpcIncidents() {
     const title = htmlText(match[2]);
     if (!title || !/cyber.?attack|cyber.?incident|ransomware|malware|phishing|hacked|network intrusion/i.test(title)) continue;
     const start = match.index ?? 0;
-    const context = htmlText(html.slice(start, Math.min(html.length, start + 5000)));
+    const context = htmlText(html.slice(start, Math.min(html.length, start + 1800)));
     if (!/cyber.?attack|cyber.?incident|ransomware|malware|phishing|hacked|network intrusion/i.test(context)) continue;
     const published = context.match(/Published on\s+((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},\s+20\d{2})/i);
     if (!published) continue;
@@ -153,7 +156,7 @@ async function discoverOntarioIpcIncidents() {
     const href = new URL(match[1], "https://www.ipc.on.ca").toString();
     const incidentType = /ransomware/i.test(context) ? "ransomware" : /phishing/i.test(context) ? "phishing" : "cyber-incident";
     const key = "ipc-ontario:" + normalizedKey(organization) + ":" + reportedAt.slice(0,10);
-    found.push({key,organization,title,summary:context.slice(0,2200),url:href,reportedAt,incidentType});
+    found.push({key,organization,title,summary:context.slice(0,1800),url:href,reportedAt,incidentType});
   }
   return [...new Map(found.map(item => [item.key,item])).values()];
 }
