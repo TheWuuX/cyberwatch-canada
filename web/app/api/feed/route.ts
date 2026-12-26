@@ -14,6 +14,9 @@ type FeedItem = {
   verification: "official-source";
   source: string;
   region: "Canada" | "International";
+  location?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 const CCCS_FEED = "https://www.cyber.gc.ca/api/cccs/atom/v1/get?feed=alerts_advisories";
@@ -86,7 +89,7 @@ export async function GET(request: NextRequest) {
     try {
       const sql = neon(process.env.DATABASE_URL);
       const rows = await sql`SELECT external_id AS id,title,summary,source_url AS url,
-        source_published_at AS "publishedAt",category,verification,source_name AS source,region
+        source_published_at AS "publishedAt",category,verification,source_name AS source,region,location,latitude,longitude
         FROM threat_records ORDER BY source_published_at DESC NULLS LAST LIMIT 500`;
       const health = await sql`SELECT source_key,status,last_checked_at FROM source_health`;
       const sourceHealth = Object.fromEntries(health.map((row) => [row.source_key === "cccs" ? "canadianCyberCentre" : "cisaKev", row.status]));
