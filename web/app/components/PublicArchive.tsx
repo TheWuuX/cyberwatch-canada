@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Archive, ArrowUpRight, CalendarDays, Filter, LoaderCircle, Search, ShieldCheck } from "lucide-react";
+import { Archive, ArrowUpRight, CalendarDays, Download, Filter, LoaderCircle, Search, ShieldCheck } from "lucide-react";
 
 type ArchiveItem = {
   id: string;
@@ -54,6 +54,29 @@ export default function PublicArchive({ language }: Props) {
     return matchesQuery && matchesKind && (year === "all" || itemYear === year);
   }), [items, query, kind, year]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+
+  function exportCsv() {
+    const columns = ["id", "title", "summary", "category", "verification", "publishedAt", "incidentDate", "reportedAt", "source", "region", "location", "sourceUrl"];
+    const escapeCell = (value: unknown) => {
+      const text = value == null ? "" : String(value);
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const rows = [
+      columns,
+      ...filtered.map((item) => [item.id, item.title, item.summary, item.category, item.verification, item.publishedAt, item.incidentDate, item.reportedAt, item.source, item.region, item.location, item.url])
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map(escapeCell).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = "cyberwatch-canada-public-archive-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(objectUrl);
+  }
+
   const pageItems = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   useEffect(() => { setPage(0); }, [query, kind, year, language]);
@@ -62,19 +85,22 @@ export default function PublicArchive({ language }: Props) {
     eyebrow: "ARCHIVES ET RECHERCHE PUBLIQUE", title: "Explorer les dossiers publics",
     intro: "Recherchez les incidents canadiens vérifiés, les avis et les vulnérabilités consignés dans les sources connectées.",
     search: "Rechercher un sujet, une source ou un identifiant…", all: "Tous les dossiers", incidents: "Incidents vérifiés", advisories: "Avis", vulnerabilities: "Vulnérabilités", anyYear: "Toutes les années",
-    loading: "Chargement des archives publiques…", unavailable: "Les archives sont temporairement indisponibles.", empty: "Aucun dossier ne correspond à ces filtres.", results: "dossiers publics", source: "Source", open: "Lire la source", previous: "Précédent", next: "Suivant", page: "Page", verified: "Incident corroboré", confirmed: "Confirmation officielle", advisory: "Avis public", kev: "Vulnérabilité exploitée connue", caveat: "Les archives reflètent les données publiques conservées dans les sources connectées; elles ne constituent pas un registre exhaustif de toutes les cyberattaques."
+    loading: "Chargement des archives publiques…", unavailable: "Les archives sont temporairement indisponibles.", empty: "Aucun dossier ne correspond à ces filtres.", results: "dossiers publics", export: "Exporter CSV", source: "Source", open: "Lire la source", previous: "Précédent", next: "Suivant", page: "Page", verified: "Incident corroboré", confirmed: "Confirmation officielle", advisory: "Avis public", kev: "Vulnérabilité exploitée connue", caveat: "Les archives reflètent les données publiques conservées dans les sources connectées; elles ne constituent pas un registre exhaustif de toutes les cyberattaques."
   } : {
     eyebrow: "PUBLIC ARCHIVE & RESEARCH", title: "Explore public records",
     intro: "Search verified Canadian incidents, advisories and vulnerabilities retained by connected public sources.",
     search: "Search a topic, source or identifier…", all: "All records", incidents: "Verified incidents", advisories: "Advisories", vulnerabilities: "Vulnerabilities", anyYear: "All years",
-    loading: "Loading public archive…", unavailable: "The archive is temporarily unavailable.", empty: "No records match these filters.", results: "public records", source: "Source", open: "Read source", previous: "Previous", next: "Next", page: "Page", verified: "Corroborated incident", confirmed: "Official confirmation", advisory: "Public advisory", kev: "Known exploited vulnerability", caveat: "The archive reflects public data retained by connected sources; it is not a complete register of every cyberattack."
+    loading: "Loading public archive…", unavailable: "The archive is temporarily unavailable.", empty: "No records match these filters.", results: "public records", export: "Export CSV", source: "Source", open: "Read source", previous: "Previous", next: "Next", page: "Page", verified: "Corroborated incident", confirmed: "Official confirmation", advisory: "Public advisory", kev: "Known exploited vulnerability", caveat: "The archive reflects public data retained by connected sources; it is not a complete register of every cyberattack."
   };
 
   return (
     <section id="public-archive" className="cw-archive-panel" aria-labelledby="cw-archive-title">
       <div className="cw-archive-heading">
         <div><span className="cw-kicker"><Archive size={12}/> {labels.eyebrow}</span><h2 id="cw-archive-title">{labels.title}</h2><p>{labels.intro}</p></div>
-        <div className="cw-archive-count"><strong>{status === "ready" ? items.length.toLocaleString() : "—"}</strong><span>{labels.results}</span></div>
+        <div className="cw-archive-actions">
+          <div className="cw-archive-count"><strong>{status === "ready" ? filtered.length.toLocaleString() : "—"}</strong><span>{labels.results}</span></div>
+          <button className="cw-archive-export" type="button" onClick={exportCsv} disabled={status !== "ready" || filtered.length === 0}><Download size={14}/>{labels.export}</button>
+        </div>
       </div>
       <div className="cw-archive-controls">
         <label className="cw-archive-search"><Search size={16}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={labels.search}/></label>
