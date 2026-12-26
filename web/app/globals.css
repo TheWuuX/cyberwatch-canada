@@ -65,3 +65,62 @@
 .command-map-panel .threat-globe{height:570px}
 @media(max-width:1100px){.command-motto{display:none}.command-grid{grid-template-columns:minmax(180px,.72fr) minmax(380px,1.5fr)}.command-left{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.command-insight-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.command-grid{grid-template-columns:1fr}.command-left{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.command-map-panel .threat-globe{height:380px}.command-insight-grid{grid-template-columns:1fr}.trend-bars{height:135px}.activity-number{font-size:32px}}
+
+
+/* Full dashboard redesign: map-first intelligence workspace */
+.command-shell{max-width:1680px;padding-left:clamp(18px,3vw,48px);padding-right:clamp(18px,3vw,48px)}
+.command-topbar{height:76px}
+.command-heading{padding-top:30px;padding-bottom:20px}
+.command-stats{margin-bottom:18px}
+.intel-hero{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(310px,.9fr);gap:16px;align-items:stretch}
+.intel-globe-panel{padding:22px;min-height:700px;background:radial-gradient(ellipse at 50% 44%,rgba(12,66,91,.25),transparent 58%),linear-gradient(145deg,#0d1d2d,#07111e 72%)}
+.intel-globe-panel .command-map-heading h2{font-size:25px;letter-spacing:-.5px}
+.intel-globe-panel .command-map-desc{font-size:11px;max-width:820px;margin:12px 0 16px}
+.intel-globe-panel .globe-frame{height:570px;border:1px solid #173c56;border-radius:12px;background:radial-gradient(ellipse at center,#071c2a,#030913 70%);overflow:hidden;position:relative}
+.intel-globe-panel .threat-globe{height:100%;width:100%}
+.intel-globe-panel .globe-legend{position:absolute;left:14px;right:14px;bottom:12px;z-index:2;display:flex;justify-content:space-between;gap:10px;background:rgba(5,15,27,.86);border:1px solid #1c4059;border-radius:7px;padding:10px 12px;backdrop-filter:blur(8px)}
+.intel-globe-panel .command-map-note{font-size:10px;margin-top:13px}
+.intel-feed-panel{padding:20px;max-height:700px;overflow:hidden}
+.intel-feed-panel .command-feed-list{overflow-y:auto;min-height:0;padding-right:5px}
+.intel-feed-panel .command-feed-item{padding:15px 0}
+.intel-feed-panel .command-feed-item h3{font-size:13px;line-height:1.45}
+.intel-feed-panel .command-feed-item>p{font-size:10px;-webkit-line-clamp:3}
+.intel-feed-panel .command-feed-source{flex-direction:row;flex-wrap:wrap;justify-content:space-between}
+.intel-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.intel-overview-grid>.command-panel{min-height:190px}
+.intel-overview-grid .activity-panel{background:linear-gradient(145deg,#142a3b,#0b1726)}
+.intel-overview-grid .activity-number{font-size:44px}
+.intel-overview-grid .source-row{padding:8px 0}
+.intel-overview-grid .priority-row{padding:7px 0}
+.command-insight-grid{margin-top:16px}
+.command-insight-grid .command-panel{min-height:220px}
+.command-trust{margin-top:16px}
+@media(max-width:1180px){
+ .intel-hero{grid-template-columns:minmax(0,1.7fr) minmax(285px,1fr)}
+ .intel-globe-panel{min-height:640px;padding:17px}
+ .intel-globe-panel .globe-frame{height:510px}
+ .intel-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .intel-feed-panel{padding:16px}
+}
+@media(max-width:760px){
+ .command-shell{padding-left:13px;padding-right:13px}
+ .command-topbar{height:66px}
+ .command-heading{padding-top:23px}
+ .command-stats{margin-bottom:12px}
+ .intel-hero{grid-template-columns:1fr;gap:12px}
+ .intel-globe-panel{min-height:0;padding:14px}
+ .intel-globe-panel .command-map-heading h2{font-size:19px}
+ .intel-globe-panel .command-map-desc{font-size:9px}
+ .intel-globe-panel .globe-frame{height:min(112vw,440px);min-height:320px}
+ .intel-globe-panel .globe-legend{left:7px;right:7px;bottom:7px;padding:7px;font-size:8px;flex-direction:column;gap:4px}
+ .intel-feed-panel{max-height:none;min-height:320px}
+ .intel-feed-panel .command-feed-list{max-height:550px}
+ .intel-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+ .intel-overview-grid>.command-panel{padding:12px;min-height:175px}
+ .intel-overview-grid .panel-title h2{font-size:11px}
+ .intel-overview-grid .activity-number{font-size:34px}
+ .command-insight-grid{grid-template-columns:1fr}
+}
+@media(max-width:390px){
+ .intel-overview-grid{grid-template-columns:1fr}
+}
