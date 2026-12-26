@@ -94,10 +94,22 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
           label: { text: marker.location ?? marker.title, font: "11px sans-serif", fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -18), show: false, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6500000) }
         });
       });
+      Cesium.GeoJsonDataSource.load("https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson", {
+        stroke: Cesium.Color.fromCssColorString("#6bd8d0").withAlpha(0.62),
+        strokeWidth: 1,
+        fill: Cesium.Color.fromCssColorString("#54bcb7").withAlpha(0.012),
+        clampToGround: true
+      }).then((source: any) => { if (!cancelled) instance.dataSources.add(source); }).catch(() => null);
       const handler = new Cesium.ScreenSpaceEventHandler(instance.scene.canvas);
       handler.setInputAction((movement: any) => {
         const picked = instance.scene.pick(movement.position);
         if (Cesium.defined(picked) && picked.id?.label) picked.id.label.show = true;
+        const properties = picked?.id?.properties;
+        if (properties) {
+          const code = properties.ISO_A2?.getValue?.() ?? properties.ISO3166_1_Alpha_2?.getValue?.() ?? "";
+          const name = properties.ADMIN?.getValue?.() ?? properties.name?.getValue?.() ?? "";
+          if (code || name) window.dispatchEvent(new CustomEvent("earth-globe-country-picked", { detail: { code, name } }));
+        }
       }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
       resetCamera = () => instance.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(-98, 57, 18500000),
