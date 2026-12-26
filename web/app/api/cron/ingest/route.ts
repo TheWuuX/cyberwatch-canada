@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
           (source_key,external_id,title,summary,source_url,source_name,category,verification,region,source_published_at,raw)
         SELECT ${source.key}, r.id, r.title, r.summary, r.url, r.source, r.category, r.verification,
           r.region, r.published_at, COALESCE(r.raw, to_jsonb(r))
-        FROM jsonb_to_recordset(${JSON.stringify(records.map((item) => ({ ...item, published_at: item.publishedAt, raw: item })))}::jsonb) AS r(
+        FROM jsonb_to_recordset(${JSON.stringify(records.map((item: FeedItem) => ({ ...item, published_at: item.publishedAt, raw: item })))}::jsonb) AS r(
           id text,title text,summary text,url text,source text,category text,verification text,
           region text,published_at timestamptz,raw jsonb
         )
