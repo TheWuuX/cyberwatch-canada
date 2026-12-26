@@ -18,7 +18,7 @@ Every public item must retain its source name, source URL, source publication/up
 3. NVD CVE details for individual vulnerability records: https://nvd.nist.gov/
 
 ## Limitations
-The current API reads the configured public feeds at request time and applies short-lived HTTP caching. It is not yet a persistent incident database or a scheduled ingestion pipeline. Source outages are reported as partial availability; missing data must never be interpreted as no threats. AI-enabled attacks, ransomware events, Quebec-specific incidents, and critical-infrastructure incidents are not separately asserted unless a configured source explicitly reports them.
+The application includes a Neon Postgres schema and an authenticated scheduled ingestion endpoint. Once DATABASE_URL and CRON_SECRET are attached to the Vercel project and the Neon resource is provisioned for that project, Vercel can ingest the configured official feeds every 15 minutes and retain records, source health, and ingestion history. Until the database connection is active, the public API falls back to reading the authoritative feeds directly. Source outages are reported as partial availability; missing data must never be interpreted as no threats. AI-enabled attacks, ransomware events, Quebec-specific incidents, and critical-infrastructure incidents are not separately asserted unless a configured source explicitly reports them.
 
 ## Language
 The CCCS feed can be requested in English or French. UI labels are bilingual. Some source titles and summaries remain in the language supplied by the source.
