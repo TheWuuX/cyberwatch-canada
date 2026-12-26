@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Activity, AlertTriangle, CheckCircle2, Clock3, Database, RefreshCw, ShieldCheck } from "lucide-react";
+import { Activity, AlertTriangle, Clock3, Database, RefreshCw, ShieldCheck } from "lucide-react";
 
 type Health = {
   status: string; generatedAt: string;
   candidates: { pending: number; verified: number; rejected: number; total: number };
   sources: { online: number; total: number; stale: number; unavailable: number; items: Array<{key:string;name:string;status:string;lastCheckedAt:string|null;lastSuccessAt:string|null;recordsSeen:number;error:string|null;stale:boolean}> };
-  latestRun: {id:number;startedAt:string;finishedAt:string|null;status:string;inserted:number;updated:number;errors:number;details:any}|null;
+  latestRun: {id:number;startedAt:string;finishedAt:string|null;status:string;inserted:number;updated:number;errors:number;details:unknown}|null;
   recentRuns: Array<{id:number;startedAt:string;finishedAt:string|null;status:string;inserted:number;updated:number;errors:number;details:any}>;
   evidence: {total:number;independent:number;independentPublisherGroups:number};
   policy: string;
