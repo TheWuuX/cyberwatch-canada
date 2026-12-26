@@ -194,3 +194,51 @@ button,a{font:inherit}
 .cw-footer{border-color:#344258}
 @media(max-width:1050px){.cw-command-grid{grid-template-columns:minmax(0,1fr) minmax(270px,.95fr)}.cw-command-map .globe-frame{height:480px}}
 @media(max-width:700px){.cw-command-grid{display:flex;flex-direction:column}.cw-command-map .globe-frame{height:min(112vw,460px);min-height:340px}.cw-command-feed{max-height:500px}.cw-command-feed .cw-feed-list{max-height:290px}}
+
+/* National cyber-risk and critical-infrastructure map */
+.cw-canada-map{padding:0 15px 15px}
+.cw-map-toolbar{display:flex;gap:7px;flex-wrap:wrap;padding:0 0 13px;border-bottom:1px solid #1b3b52}
+.cw-map-toolbar button{display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #24465c;border-radius:6px;background:#0a1a29;color:#91a9bb;font-size:10px;cursor:pointer}
+.cw-map-toolbar button.active{border-color:#2d8d7b;background:#10372f;color:#9bf0d8}
+.cw-canada-map-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:15px;padding-top:14px}
+.cw-province-map{min-width:0;padding:13px;border:1px solid #1b3b52;border-radius:8px;background:radial-gradient(ellipse at 48% 42%,rgba(29,91,111,.22),transparent 65%),#081725}
+.cw-province-map-head{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.cw-province-map-head span{color:#e4f1f8;font:600 13px 'Space Grotesk',sans-serif}
+.cw-province-map-head small{color:#7995a9;font-size:9px}
+.cw-province-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(4,minmax(58px,auto));gap:5px;min-height:250px}
+.cw-province-grid button{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border:1px solid #28536a;border-radius:5px;background:linear-gradient(145deg,#12344a,#0b2233);color:#b9d2e1;cursor:pointer;transition:border-color .15s,background .15s}
+.cw-province-grid button:hover,.cw-province-grid button.selected{border-color:#72dfc1;background:linear-gradient(145deg,#155344,#103c38);color:#dffff5;box-shadow:0 0 14px rgba(104,223,189,.12)}
+.cw-province-grid button strong{font:600 14px 'Space Grotesk',sans-serif}
+.cw-province-grid button small{max-width:100%;overflow:hidden;color:#89a7b8;font-size:7px;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.cw-map-province-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #1b3b52}
+.cw-map-province-foot span{display:flex;align-items:center;gap:7px;color:#c6dce8;font-size:10px}
+.cw-map-province-foot span i,.cw-data-status i{width:7px;height:7px;border-radius:50%;background:#68dfbd;box-shadow:0 0 8px #68dfbd}
+.cw-map-province-foot button{border:0;background:none;color:#79d9c1;font-size:9px;cursor:pointer}
+.cw-map-disclaimer{margin:10px 0 0;color:#718da1;font-size:8px;line-height:1.5}
+.cw-map-detail{min-width:0;padding:14px;border:1px solid #1b3b52;border-radius:8px;background:linear-gradient(150deg,#0d2030,#091522)}
+.cw-map-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cw-map-detail-head h3{margin:5px 0 0;color:#edf7fc;font:600 19px 'Space Grotesk',sans-serif}
+.cw-data-status{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid #245044;border-radius:4px;color:#8edfc7;font:8px 'DM Mono',monospace;white-space:nowrap}
+.cw-data-status i{width:6px;height:6px}
+.cw-map-detail-intro{margin:0 0 12px;color:#8da8ba;font-size:10px;line-height:1.6}
+.cw-risk-indicators{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cw-risk-indicators article{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px;border:1px solid #21465c;border-radius:6px;background:#0b1b2a}
+.cw-risk-indicators article:first-child:nth-last-child(3){grid-column:1/-1}
+.cw-risk-indicators article span{color:#8da8ba;font-size:9px;line-height:1.4}
+.cw-risk-indicators article strong{color:#f1f8fc;font:600 25px 'Space Grotesk',sans-serif}
+.cw-risk-indicators article small{color:#7793a7;font-size:8px;line-height:1.45}
+.cw-map-method{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:10px;border:1px solid #5d4b29;border-radius:6px;background:#241d12;color:#d8bd86;font-size:9px;line-height:1.5}
+.cw-map-method svg{flex:none}
+.cw-infrastructure-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.cw-infrastructure-grid article{display:grid;grid-template-columns:18px minmax(0,1fr);gap:7px;padding:9px;border:1px solid #21465c;border-radius:6px;background:#0b1b2a}
+.cw-infrastructure-grid article>svg{color:#79d9c1}
+.cw-infrastructure-grid article div{display:flex;min-width:0;flex-direction:column;gap:4px}
+.cw-infrastructure-grid article strong{color:#dcebf5;font-size:9px}
+.cw-infrastructure-grid article small{color:#819bad;font-size:8px;line-height:1.4}
+.cw-infrastructure-grid article>span{grid-column:2;color:#73d7bd;font:7px 'DM Mono',monospace;letter-spacing:.6px}
+.cw-map-incident-list{display:flex;max-height:180px;flex-direction:column;gap:6px;overflow:auto;margin-top:10px}
+.cw-map-incident-list a{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid #21465c;border-radius:5px;color:#cde1ec;text-decoration:none;font-size:9px}
+.cw-map-incident-list a:hover{border-color:#68dfbd}
+.cw-map-incident-list small{color:#7f9caf;font-size:8px}
+@media(max-width:1100px){.cw-canada-map-layout{grid-template-columns:1fr}.cw-province-grid{grid-template-rows:repeat(4,minmax(54px,auto))}}
+@media(max-width:560px){.cw-canada-map{padding:0 10px 12px}.cw-canada-map-layout{gap:9px}.cw-province-map,.cw-map-detail{padding:10px}.cw-province-grid{grid-template-rows:repeat(4,minmax(45px,auto));gap:3px}.cw-province-grid button strong{font-size:12px}.cw-province-grid button small{font-size:6px}.cw-infrastructure-grid{grid-template-columns:1fr}.cw-map-toolbar button{flex:1;justify-content:center;padding:8px 5px;font-size:9px}.cw-map-toolbar button svg{display:none}}
