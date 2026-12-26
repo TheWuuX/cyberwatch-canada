@@ -37,10 +37,7 @@ const QUEBEC_CORROBORATING_SOURCES = [
   { candidateKey:"quebec-energir-2026",sourceKey:"energir-noovo",sourceName:"Noovo Info (La Presse Canadienne)",ownerGroup:"the-canadian-press",sourceType:"reputable_news",url:"https://www.noovo.info/nouvelles/societe/article/cyberattaque-environ-100-000-clients-denergir-touches/",terms:/cyberattaque|100 000 clients|accès non autorisé/i }
 ] as const;
 
-const QUEBEC_VICTIM_HQ_LOCATIONS = [
-  { candidateKey:"quebec-ccq-2026",sourceKey:"ccq-hq-location",sourceName:"CCQ — official headquarters",url:"https://www.ccq.org/en/bureauxregionaux",location:"Montréal, Québec — victim organization headquarters city (incident site not confirmed)",latitude:45.5019,longitude:-73.5674,pattern:/8485,?\s*(?:av\.|avenue) Christophe-Colomb/i },
-  { candidateKey:"quebec-energir-2026",sourceKey:"energir-hq-location",sourceName:"Énergir — official head office",url:"https://energir.com/en/contact-us-emergency/our-offices",location:"Montréal, Québec — victim organization headquarters city (incident site not confirmed)",latitude:45.5019,longitude:-73.5674,pattern:/1717,?\s*(?:rue|street) du Havre/i }
-] as const;
+
 
 async function discoverQuebecCorroboration() {
   return Promise.allSettled(QUEBEC_CORROBORATING_SOURCES.map(async source => {
@@ -246,13 +243,7 @@ export async function GET(request: NextRequest) {
       ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,source_type=EXCLUDED.source_type,
         discovery_url=EXCLUDED.discovery_url,owner_group=EXCLUDED.owner_group`;
   }
-  for (const source of QUEBEC_VICTIM_HQ_LOCATIONS) {
-    await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes,owner_group)
-      VALUES (${source.sourceKey},${source.sourceName},'affected_organization',${source.url},
-        'Official headquarters location only; not evidence of the incident site.','victim-organization')
-      ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,discovery_url=EXCLUDED.discovery_url,
-        notes=EXCLUDED.notes,owner_group=EXCLUDED.owner_group`;
-  }
+
   const run = await sql`INSERT INTO ingestion_runs (status) VALUES ('running') RETURNING id`;
   const runId = run[0].id as number;
   let inserted = 0, updated = 0, errors = 0;
@@ -319,34 +310,7 @@ export async function GET(request: NextRequest) {
       details[item.sourceKey]="Independent corroboration source checked";
     }
 
-    // Use verified official HQ addresses only as victim-organization markers, never as incident-site claims.
-    for(const location of QUEBEC_VICTIM_HQ_LOCATIONS){
-      try {
-        const candidate=await sql`SELECT id FROM incident_candidates WHERE canonical_key=${location.candidateKey} LIMIT 1`;
-        if(!candidate.length) continue;
-        const response=await fetch(location.url,{cache:"no-store",headers:{"user-agent":"CyberWatchCanada/1.0"}});
-        if(!response.ok) throw new Error(`${location.sourceKey} HTTP ${response.status}`);
-        const plain=htmlText(await response.text());
-        if(!location.pattern.test(plain)) throw new Error(`${location.sourceKey}: official HQ address not found`);
-        await sql`INSERT INTO incident_evidence
-          (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,independent_of_primary,owner_group)
-          VALUES (${candidate[0].id},${location.sourceKey},${location.sourceName},${location.url},
-            'affected_organization','location_confirmation',${location.location},FALSE,'victim-organization')
-          ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,retrieved_at=NOW()`;
-        await sql`UPDATE incident_candidates SET location_name=${location.location},location_precision='city',
-          location_role='victim',latitude=${location.latitude},longitude=${location.longitude},
-          location_evidence_url=${location.url},updated_at=NOW() WHERE id=${candidate[0].id}`;
-        await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
-          VALUES (${location.sourceKey},${location.sourceName},'online',NOW(),NOW(),1,NULL)
-          ON CONFLICT (source_key) DO UPDATE SET status='online',last_checked_at=NOW(),last_success_at=NOW(),records_seen=1,error_message=NULL`;
-      } catch(locationError) {
-        errors++;
-        details[location.sourceKey]=String(locationError).slice(0,400);
-        await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,error_message)
-          VALUES (${location.sourceKey},${location.sourceName},'unavailable',NOW(),${details[location.sourceKey]})
-          ON CONFLICT (source_key) DO UPDATE SET status='unavailable',last_checked_at=NOW(),error_message=EXCLUDED.error_message`;
-      }
-    }
+    // Headquarters addresses are never incident locations. Only independently sourced victim-site evidence may populate coordinates.
     await sql`UPDATE incident_candidates c SET status='verified',published_at=COALESCE(c.published_at,NOW()),updated_at=NOW()
       WHERE c.canonical_key IN ('quebec-ccq-2026','quebec-energir-2026')
       AND EXISTS (SELECT 1 FROM incident_evidence l WHERE l.candidate_id=c.id AND l.evidence_kind='location_confirmation')
