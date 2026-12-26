@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowUpRight, Bell, CheckCircle2, Clock3, Globe2, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin, Database, Radio, LockKeyhole } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpRight, CheckCircle2, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin, Database, Radio, LockKeyhole } from "lucide-react";
 import ThreatMap from "./components/ThreatMap";
 
 type FeedItem = {
