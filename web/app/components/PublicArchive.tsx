@@ -46,6 +46,12 @@ export default function PublicArchive({ language }: Props) {
   }, [language]);
 
   const years = useMemo(() => Array.from(new Set(items.map((item) => item.publishedAt ? new Date(item.publishedAt).getUTCFullYear().toString() : "").filter(Boolean))).sort((a,b) => Number(b)-Number(a)), [items]);
+  const yearCounts = useMemo(() => years.map((value) => ({ year: value, count: items.filter((item) => item.publishedAt && new Date(item.publishedAt).getUTCFullYear().toString() === value).length })), [items, years]);
+  const recordMix = useMemo(() => ({
+    incidents: items.filter((item) => item.category === "Canadian incident").length,
+    advisories: items.filter((item) => item.category === "Canadian advisory").length,
+    vulnerabilities: items.filter((item) => item.category === "Known exploited vulnerability").length
+  }), [items]);
   const filtered = useMemo(() => items.filter((item) => {
     const text = [item.title, item.summary, item.source, item.location, item.id].filter(Boolean).join(" ").toLowerCase();
     const matchesQuery = !query.trim() || text.includes(query.trim().toLowerCase());
@@ -85,12 +91,12 @@ export default function PublicArchive({ language }: Props) {
     eyebrow: "ARCHIVES ET RECHERCHE PUBLIQUE", title: "Explorer les dossiers publics",
     intro: "Recherchez les incidents canadiens vérifiés, les avis et les vulnérabilités consignés dans les sources connectées.",
     search: "Rechercher un sujet, une source ou un identifiant…", all: "Tous les dossiers", incidents: "Incidents vérifiés", advisories: "Avis", vulnerabilities: "Vulnérabilités", anyYear: "Toutes les années",
-    loading: "Chargement des archives publiques…", unavailable: "Les archives sont temporairement indisponibles.", empty: "Aucun dossier ne correspond à ces filtres.", results: "dossiers publics", export: "Exporter CSV", source: "Source", open: "Lire la source", previous: "Précédent", next: "Suivant", page: "Page", verified: "Incident corroboré", confirmed: "Confirmation officielle", advisory: "Avis public", kev: "Vulnérabilité exploitée connue", caveat: "Les archives reflètent les données publiques conservées dans les sources connectées; elles ne constituent pas un registre exhaustif de toutes les cyberattaques."
+    loading: "Chargement des archives publiques…", timeline: "DOSSIERS PAR ANNÉE DE PUBLICATION", mix: "COMPOSITION DES DOSSIERS · PAS UN DÉCOMPTE D’ATTAQUES", unavailable: "Les archives sont temporairement indisponibles.", empty: "Aucun dossier ne correspond à ces filtres.", results: "dossiers publics", export: "Exporter CSV", source: "Source", open: "Lire la source", previous: "Précédent", next: "Suivant", page: "Page", verified: "Incident corroboré", confirmed: "Confirmation officielle", advisory: "Avis public", kev: "Vulnérabilité exploitée connue", caveat: "Les archives reflètent les données publiques conservées dans les sources connectées; elles ne constituent pas un registre exhaustif de toutes les cyberattaques."
   } : {
     eyebrow: "PUBLIC ARCHIVE & RESEARCH", title: "Explore public records",
     intro: "Search verified Canadian incidents, advisories and vulnerabilities retained by connected public sources.",
     search: "Search a topic, source or identifier…", all: "All records", incidents: "Verified incidents", advisories: "Advisories", vulnerabilities: "Vulnerabilities", anyYear: "All years",
-    loading: "Loading public archive…", unavailable: "The archive is temporarily unavailable.", empty: "No records match these filters.", results: "public records", export: "Export CSV", source: "Source", open: "Read source", previous: "Previous", next: "Next", page: "Page", verified: "Corroborated incident", confirmed: "Official confirmation", advisory: "Public advisory", kev: "Known exploited vulnerability", caveat: "The archive reflects public data retained by connected sources; it is not a complete register of every cyberattack."
+    loading: "Loading public archive…", timeline: "RECORDS BY PUBLICATION YEAR", mix: "RECORD MIX · NOT AN ATTACK COUNT", unavailable: "The archive is temporarily unavailable.", empty: "No records match these filters.", results: "public records", export: "Export CSV", source: "Source", open: "Read source", previous: "Previous", next: "Next", page: "Page", verified: "Corroborated incident", confirmed: "Official confirmation", advisory: "Public advisory", kev: "Known exploited vulnerability", caveat: "The archive reflects public data retained by connected sources; it is not a complete register of every cyberattack."
   };
 
   return (
@@ -107,6 +113,18 @@ export default function PublicArchive({ language }: Props) {
         <label className="cw-archive-select"><Filter size={14}/><select value={kind} onChange={(event) => setKind(event.target.value)}><option value="all">{labels.all}</option><option value="incidents">{labels.incidents}</option><option value="advisories">{labels.advisories}</option><option value="vulnerabilities">{labels.vulnerabilities}</option></select></label>
         <label className="cw-archive-select"><CalendarDays size={14}/><select value={year} onChange={(event) => setYear(event.target.value)}><option value="all">{labels.anyYear}</option>{years.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
       </div>
+      {status === "ready" && <div className="cw-archive-overview">
+        <div className="cw-archive-mix">
+          <span>{labels.mix}</span>
+          <div><strong>{recordMix.incidents.toLocaleString()}</strong><small>{labels.incidents}</small></div>
+          <div><strong>{recordMix.advisories.toLocaleString()}</strong><small>{labels.advisories}</small></div>
+          <div><strong>{recordMix.vulnerabilities.toLocaleString()}</strong><small>{labels.vulnerabilities}</small></div>
+        </div>
+        <div className="cw-archive-timeline">
+          <span>{labels.timeline}</span>
+          <div>{yearCounts.map((point) => <button type="button" key={point.year} className={year === point.year ? "active" : ""} onClick={() => setYear(year === point.year ? "all" : point.year)}><strong>{point.year}</strong><small>{point.count.toLocaleString()}</small></button>)}</div>
+        </div>
+      </div>}
       {status === "loading" ? <div className="cw-archive-state"><LoaderCircle className="spin" size={20}/>{labels.loading}</div> :
         status === "unavailable" ? <div className="cw-archive-state">{labels.unavailable}</div> :
         pageItems.length === 0 ? <div className="cw-archive-state">{labels.empty}</div> :
