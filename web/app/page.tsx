@@ -23,8 +23,8 @@ const copy = {
     live: "Live source checks", partial: "Partial source availability", loading: "Connecting to official sources…",
     coverage: "WHAT WE MONITOR", coverageTitle: "One national picture.", coverageDesc: "Coverage areas for the public threat feed.",
     categories: ["Ransomware", "Phishing & fraud", "Critical infrastructure", "Vulnerabilities", "AI-enabled threats", "Quebec watch"],
-    mapEyebrow: "GEOGRAPHIC VIEW", mapTitle: "Threat activity map", mapDesc: "Mapped records appear only when a source provides a usable location. Advisories without a verified incident location are not assigned invented coordinates.", mapEmpty: "No source-verified locations to plot yet.", mapCount: "mapped records", mapNote: "The current feeds mainly contain advisories and vulnerability notices, not confirmed incident locations.",
-    latest: "LATEST REPORTS", feedTitle: "Threat intelligence feed", refresh: "Refresh",
+    mapEyebrow: "GEOGRAPHIC VIEW", mapTitle: "Threat activity globe", mapDesc: "Mapped records appear only when a source provides a usable location. Advisories without a verified incident location are not assigned invented coordinates.", mapEmpty: "No source-verified locations to plot yet.", mapCount: "mapped records", mapNote: "The current feeds mainly contain advisories and vulnerability notices, not confirmed incident locations.",
+    latest: "LATEST REPORTS", feedTitle: "Threat intelligence feed", refresh: "Refresh", latestOnly: "Showing the 6 latest records",
     all: "All records", canada: "Canada", vulnerabilities: "Exploited vulnerabilities",
     empty: "No records returned by the connected sources.", emptyDesc: "This does not mean there are no threats. Check source health and try again.",
     loadingFeed: "Loading official source records…", official: "OFFICIAL SOURCE", advisory: "Canadian advisory",
@@ -45,8 +45,8 @@ const copy = {
     live: "Sources vérifiées en direct", partial: "Disponibilité partielle des sources", loading: "Connexion aux sources officielles…",
     coverage: "CE QUE NOUS SURVEILLONS", coverageTitle: "Une vue nationale.", coverageDesc: "Domaines couverts par le fil public de menaces.",
     categories: ["Rançongiciels", "Hameçonnage et fraude", "Infrastructures essentielles", "Vulnérabilités", "Menaces liées à l’IA", "Veille Québec"],
-    mapEyebrow: "VUE GÉOGRAPHIQUE", mapTitle: "Carte des activités de menace", mapDesc: "Les dossiers sont affichés uniquement lorsqu’une source fournit un emplacement exploitable. Aucun avis sans lieu d’incident vérifié ne reçoit de coordonnées inventées.", mapEmpty: "Aucun emplacement vérifié par une source à afficher pour le moment.", mapCount: "dossiers cartographiés", mapNote: "Les flux actuels contiennent surtout des avis et des vulnérabilités, et non des lieux d’incidents confirmés.",
-    latest: "DERNIERS RAPPORTS", feedTitle: "Fil de renseignement sur les menaces", refresh: "Actualiser",
+    mapEyebrow: "VUE GÉOGRAPHIQUE", mapTitle: "Globe des activités de menace", mapDesc: "Les dossiers sont affichés uniquement lorsqu’une source fournit un emplacement exploitable. Aucun avis sans lieu d’incident vérifié ne reçoit de coordonnées inventées.", mapEmpty: "Aucun emplacement vérifié par une source à afficher pour le moment.", mapCount: "dossiers cartographiés", mapNote: "Les flux actuels contiennent surtout des avis et des vulnérabilités, et non des lieux d’incidents confirmés.",
+    latest: "DERNIERS RAPPORTS", feedTitle: "Fil de renseignement sur les menaces", refresh: "Actualiser", latestOnly: "Affichage des 6 dossiers les plus récents",
     all: "Tous les dossiers", canada: "Canada", vulnerabilities: "Vulnérabilités exploitées",
     empty: "Aucun dossier retourné par les sources connectées.", emptyDesc: "Cela ne signifie pas qu’il n’y a aucune menace. Vérifiez l’état des sources et réessayez.",
     loadingFeed: "Chargement des dossiers officiels…", official: "SOURCE OFFICIELLE", advisory: "Avis canadien",
@@ -133,12 +133,13 @@ export default function Home() {
 
       <section id="feed" className="feed-section">
         <div className="section-heading"><div><div className="eyebrow">{t.latest}</div><h2>{t.feedTitle}</h2></div><button className="refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={15} /> : <RefreshCw size={15} />} {t.refresh}</button></div>
+        <div className="feed-compact-note">{t.latestOnly}</div>
         <div className="feed-filters">
           {[["all", t.all], ["canada", t.canada], ["vulnerabilities", t.vulnerabilities]].map(([value, label]) => <button key={value} className={filter === value ? "filter active" : "filter"} onClick={() => setFilter(value)}>{label}</button>)}
         </div>
         {loading ? <div className="empty-feed"><LoaderCircle className="spin" size={24} /><p>{t.loadingFeed}</p></div> :
           visibleItems.length === 0 ? <div className="empty-feed"><div className="empty-icon"><Siren size={24} /></div><h3>{t.empty}</h3><p>{t.emptyDesc}</p></div> :
-          <div className="feed-list">{visibleItems.slice(0, 100).map((item) => <article className="feed-card" key={item.id + item.source}>
+          <div className="feed-list">{visibleItems.slice(0, 6).map((item) => <article className="feed-card" key={item.id + item.source}>
             <div className="feed-card-top"><span className="record-type">{item.category === "Canadian advisory" ? t.advisory : t.kev}</span><span className="verified"><CheckCircle2 size={13} /> {t.official}</span></div>
             <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={14} /></a></h3>
             {item.summary && <p>{item.summary}</p>}
