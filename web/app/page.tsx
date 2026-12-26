@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowUpRight, CheckCircle2, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin, Database, Radio, LockKeyhole } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpRight, CheckCircle2, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin, Database, Radio, LockKeyhole, TrendingUp, Landmark, HeartPulse, Building2, Lightbulb, Globe2 } from "lucide-react";
 import ThreatMap from "./components/ThreatMap";
 
 type FeedItem = {
@@ -15,7 +15,7 @@ const EMPTY_FEED_ITEMS: FeedItem[] = [];
 
 const copy = {
   en: {
-    navDashboard: "Dashboard", navIncidents: "Reports", navCoverage: "Coverage", navAbout: "About",
+    navDashboard: "Dashboard", navIncidents: "Incidents", navCoverage: "Coverage", navAbout: "About", motto: "A safer, more resilient Canada", activityTitle: "Verified incident activity", activityNote: "Based on published, corroborated incidents only", activityQuiet: "No qualifying incidents in the selected window", priorityTitle: "Priority sectors", priorityNote: "Monitoring scope, not incident counts", sectorGovernment: "Government", sectorHealth: "Healthcare", sectorFinance: "Finance", sectorInfrastructure: "Critical infrastructure", trendTitle: "Source reporting trends", trendNote: "Records received by publication month; advisories and vulnerabilities are not incident counts", insightTitle: "CyberWatch insights", insightOne: "Treat advisories as action signals, not proof of an incident.", insightTwo: "Use multi-factor authentication and monitor unusual account activity.", insightThree: "Keep internet-facing systems patched and maintain tested backups.", systemTitle: "Source connectivity", systemReady: "Source checks responding", systemPartial: "Partial source availability", systemDown: "Source status unavailable",
     status: "PUBLIC MONITOR", eyebrow: "CANADIAN CYBER THREAT INTELLIGENCE",
     title: "Monitor. Verify. Protect.", intro: "A national view of publicly reported cyber threats, official advisories, and vulnerabilities affecting Canada.",
     tracking: "MONITORING STATUS", records: "SOURCE RECORDS", incidents: "CORROBORATED INCIDENTS", checked: "LAST SOURCE CHECK",
@@ -40,7 +40,7 @@ const copy = {
     sixMonths: "PAST SIX MONTHS", privacy: "PRIVACY & TRANSPARENCY", privacyText: "Public-source intelligence only"
   },
   fr: {
-    navDashboard: "Tableau de bord", navIncidents: "Rapports", navCoverage: "Couverture", navAbout: "À propos",
+    navDashboard: "Tableau de bord", navIncidents: "Incidents", navCoverage: "Couverture", navAbout: "À propos", motto: "Un Canada plus sûr et plus résilient", activityTitle: "Activité des incidents vérifiés", activityNote: "Selon les incidents publiés et corroborés seulement", activityQuiet: "Aucun incident admissible dans la période", priorityTitle: "Secteurs prioritaires", priorityNote: "Portée de la veille, pas un décompte d’incidents", sectorGovernment: "Gouvernement", sectorHealth: "Santé", sectorFinance: "Finance", sectorInfrastructure: "Infrastructures essentielles", trendTitle: "Tendances des rapports des sources", trendNote: "Dossiers reçus selon le mois de publication; les avis et vulnérabilités ne sont pas des décomptes d’incidents", insightTitle: "Perspectives CyberWatch", insightOne: "Traitez les avis comme des signaux d’action, pas comme une preuve d’incident.", insightTwo: "Activez l’authentification multifacteur et surveillez les activités inhabituelles.", insightThree: "Maintenez les systèmes exposés à jour et testez les sauvegardes.", systemTitle: "Connectivité des sources", systemReady: "Les vérifications des sources répondent", systemPartial: "Disponibilité partielle des sources", systemDown: "État des sources indisponible",
     status: "VEILLE PUBLIQUE", eyebrow: "RENSEIGNEMENT SUR LES CYBERMENACES AU CANADA",
     title: "Surveiller. Vérifier. Protéger.", intro: "Un aperçu national des cybermenaces signalées publiquement, des avis officiels et des vulnérabilités touchant le Canada.",
     tracking: "ÉTAT DE LA VEILLE", records: "DOSSIERS DE SOURCES", incidents: "INCIDENTS CORROBORÉS", checked: "DERNIÈRE VÉRIFICATION",
@@ -102,7 +102,7 @@ export default function Home() {
 
   const onlineSources = Object.values(feed?.sourceHealth ?? {}).filter((value) => value === "online").length;
   const totalSources = Object.keys(feed?.sourceHealth ?? {}).length;
-  const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && item.verification === "corroborated-incident").length;
+  const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && item.verification === "corroborated-incident").length;\n  const monthlyTrend = useMemo(() => {\n    const now = new Date();\n    return Array.from({ length: 6 }, (_, index) => {\n      const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - index), 1));\n      const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;\n      const count = (feed?.items ?? []).filter(item => item.publishedAt && item.publishedAt.slice(0, 7) === key).length;\n      return { label: new Intl.DateTimeFormat(language === "fr" ? "fr-CA" : "en-CA", { month: "short", timeZone: "UTC" }).format(date), count };\n    });\n  }, [feed, language]);\n  const trendMax = Math.max(1, ...monthlyTrend.map(point => point.count));
   const advisoryCount = (feed?.items ?? []).filter((item) => item.category === "Canadian advisory").length;
   const kevCount = (feed?.items ?? []).filter((item) => item.category === "Known exploited vulnerability").length;
 
@@ -111,7 +111,7 @@ export default function Home() {
       <header className="command-topbar">
         <a className="command-brand" href="#"><span className="command-brand-mark"><ShieldCheck size={24} /></span><span><strong>CyberWatch <b>Canada</b></strong><small>MONITOR · VERIFY · PROTECT</small></span></a>
         <nav className="command-nav"><a className="selected" href="#dashboard"><Activity size={15} /> {t.navDashboard}</a><a href="#feed"><ShieldCheck size={15} /> {t.navIncidents}</a><a href="#coverage"><Database size={15} /> {t.navCoverage}</a><a href="#about"><LockKeyhole size={15} /> {t.navAbout}</a></nav>
-        <div className="command-actions"><button className="language" onClick={() => setLanguage(language === "en" ? "fr" : "en")} aria-label="Switch language">{language === "en" ? "FR" : "EN"}</button><span className="command-live"><i /> {t.status}</span></div>
+        <div className="command-motto"><Globe2 size={20} /><span>{t.motto}</span></div><div className="command-actions"><button className="language" onClick={() => setLanguage(language === "en" ? "fr" : "en")} aria-label="Switch language">{language === "en" ? "FR" : "EN"}</button><span className="command-live"><i /> {t.status}</span></div>
       </header>
 
       <section id="dashboard" className="command-heading">
@@ -128,7 +128,7 @@ export default function Home() {
 
       <section className="command-grid">
         <aside className="command-left">
-          <article className="command-panel overview-panel"><div className="panel-title"><ShieldCheck size={18} /><h2>{t.coverageTitle}</h2></div>
+          <article className="command-panel activity-panel"><div className="panel-title"><Activity size={18} /><h2>{t.activityTitle}</h2></div><strong className="activity-number">{incidentCount}</strong><p>{incidentCount ? t.activityNote : t.activityQuiet}</p><div className="activity-meter"><i style={{ width: `${Math.min(100, incidentCount * 12)}%` }} /></div></article>\n          <article className="command-panel overview-panel"><div className="panel-title"><ShieldCheck size={18} /><h2>{t.coverageTitle}</h2></div>
             <div className="coverage-stat"><span>{t.categories[0]}</span><strong>{advisoryCount}</strong></div>
             <div className="coverage-stat"><span>{t.categories[1]}</span><strong>{kevCount}</strong></div>
             <div className="coverage-stat"><span>{t.categories[2]}</span><strong>{incidentCount}</strong></div>
