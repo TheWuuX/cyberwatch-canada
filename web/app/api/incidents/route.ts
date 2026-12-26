@@ -16,6 +16,9 @@ export async function GET(request: NextRequest) {
   try {
     const sql = neon(process.env.DATABASE_URL);
     await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT CHECK (location_role IN ('victim_target'))`;
+    await sql`ALTER TABLE incident_evidence ADD COLUMN IF NOT EXISTS owner_group TEXT`;
+    await sql`ALTER TABLE incident_source_registry ADD COLUMN IF NOT EXISTS owner_group TEXT`;
+
     const rows = await sql`
       SELECT c.id::text AS id, c.incident_title AS title, c.incident_summary AS summary,
         c.incident_type AS category, c.organization_name AS organization,
@@ -29,9 +32,12 @@ export async function GET(request: NextRequest) {
       FROM incident_candidates c LEFT JOIN incident_evidence e ON e.candidate_id = c.id
       WHERE c.status = 'verified' AND c.location_role = 'victim_target' AND c.incident_date >= NOW() - ${interval}::interval
         AND EXISTS (SELECT 1 FROM incident_evidence loc WHERE loc.candidate_id=c.id AND loc.evidence_kind='location_confirmation')
-        AND (SELECT COUNT(DISTINCT x.source_key) FROM incident_evidence x WHERE x.candidate_id=c.id AND x.independent_of_primary=TRUE AND x.evidence_kind='incident_confirmation') >= 2
-        AND (c.latitude IS NULL OR c.latitude BETWEEN -90 AND 90)
-        AND (c.longitude IS NULL OR c.longitude BETWEEN -180 AND 180)
+        AND (SELECT COUNT(DISTINCT COALESCE(x.owner_group,r.owner_group)) FROM incident_evidence x
+          LEFT JOIN incident_source_registry r ON r.source_key=x.source_key
+          WHERE x.candidate_id=c.id AND x.independent_of_primary=TRUE
+            AND x.evidence_kind='incident_confirmation' AND COALESCE(x.owner_group,r.owner_group) IS NOT NULL) >= 2
+        AND c.latitude IS NOT NULL AND c.longitude IS NOT NULL
+        AND c.latitude BETWEEN -90 AND 90 AND c.longitude BETWEEN -180 AND 180
         AND (${province ?? null}::text IS NULL OR c.location_name ILIKE '%' || ${province ?? null} || '%')
       GROUP BY c.id ORDER BY c.incident_date DESC LIMIT ${limit}
     `;
