@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 export const revalidate = 900;
@@ -12,14 +12,16 @@ type FeedItem = {
   category: "Canadian advisory" | "Known exploited vulnerability";
   verification: "official-source";
   source: string;
+  region: "Canada" | "International";
 };
 
-const CCCS_FEED = "https://www.cyber.gc.ca/api/cccs/atom/v1/get?feed=alerts_advisories&lang=en";
+const CCCS_FEED = "https://www.cyber.gc.ca/api/cccs/atom/v1/get?feed=alerts_advisories";
 const CISA_KEV = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
 
 function decodeXml(value: string) {
   return value.replace(/&amp;/g, "&").replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)));
 }
 
 function tag(block: string, name: string) {
@@ -27,48 +29,71 @@ function tag(block: string, name: string) {
   return match ? decodeXml(match[1].replace(/<[^>]+>/g, "").trim()) : "";
 }
 
-async function getCccs(): Promise<FeedItem[]> {
-  const response = await fetch(CCCS_FEED, { headers: { accept: "application/atom+xml, application/xml" }, next: { revalidate: 900 } });
-  if (!response.ok) throw new Error("Canadian Cyber Centre feed unavailable");
+function entryUrl(block: string) {
+  const links = [...block.matchAll(/<link\b([^>]*)\/?\s*>/gi)];
+  const preferred = links.find((match) => /rel=["']alternate["']/i.test(match[1])) ?? links[0];
+  return decodeXml(preferred?.[1].match(/href=["']([^"']+)["']/i)?.[1] ?? "");
+}
+
+async function getCccs(language: "en" | "fr"): Promise<FeedItem[]> {
+  const response = await fetch(`${CCCS_FEED}&lang=${language}`, {
+    headers: { accept: "application/atom+xml, application/xml" },
+    next: { revalidate: 900 }
+  });
+  if (!response.ok) throw new Error(`Canadian Cyber Centre feed returned ${response.status}`);
   const xml = await response.text();
   return [...xml.matchAll(/<entry(?:\s[^>]*)?>([\s\S]*?)<\/entry>/gi)].map((match): FeedItem => {
     const block = match[1];
-    const href = block.match(/<link[^>]+href=["']([^"']+)["']/i)?.[1] ?? "";
-    const id = tag(block, "id") || href;
+    const url = entryUrl(block);
     return {
-      id, title: tag(block, "title"), summary: tag(block, "summary") || tag(block, "content"),
-      url: decodeXml(href), publishedAt: tag(block, "updated") || tag(block, "published"),
-      category: "Canadian advisory", verification: "official-source", source: "Canadian Centre for Cyber Security"
+      id: tag(block, "id") || url,
+      title: tag(block, "title"),
+      summary: tag(block, "summary") || tag(block, "content"),
+      url,
+      publishedAt: tag(block, "updated") || tag(block, "published") || null,
+      category: "Canadian advisory",
+      verification: "official-source",
+      source: "Canadian Centre for Cyber Security",
+      region: "Canada"
     };
-  }).filter(item => item.title && item.url);
+  }).filter((item) => item.title && item.url);
 }
 
 async function getKev(): Promise<FeedItem[]> {
   const response = await fetch(CISA_KEV, { next: { revalidate: 3600 } });
-  if (!response.ok) throw new Error("CISA KEV feed unavailable");
+  if (!response.ok) throw new Error(`CISA KEV feed returned ${response.status}`);
   const data = await response.json();
   return (data.vulnerabilities ?? []).map((v: {
     cveID: string; vulnerabilityName: string; shortDescription: string; dateAdded: string;
   }): FeedItem => ({
-    id: v.cveID, title: v.vulnerabilityName || v.cveID, summary: v.shortDescription || "",
-    url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
-    publishedAt: v.dateAdded || null, category: "Known exploited vulnerability",
-    verification: "official-source", source: "CISA Known Exploited Vulnerabilities Catalog"
+    id: v.cveID,
+    title: v.vulnerabilityName || v.cveID,
+    summary: v.shortDescription || "",
+    url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v.cveID)}`,
+    publishedAt: v.dateAdded || null,
+    category: "Known exploited vulnerability",
+    verification: "official-source",
+    source: "CISA Known Exploited Vulnerabilities Catalog",
+    region: "International"
   }));
 }
 
-export async function GET() {
-  const results = await Promise.allSettled([getCccs(), getKev()]);
-  const items = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
+export async function GET(request: NextRequest) {
+  const language = request.nextUrl.searchParams.get("lang") === "fr" ? "fr" : "en";
+  const results = await Promise.allSettled([getCccs(language), getKev()]);
+  const items = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
   items.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+  const sourceHealth = {
+    canadianCyberCentre: results[0].status === "fulfilled" ? "online" : "unavailable",
+    cisaKev: results[1].status === "fulfilled" ? "online" : "unavailable"
+  };
   return NextResponse.json({
-    status: "live-source-query",
+    status: Object.values(sourceHealth).every((value) => value === "online") ? "live" : "partial",
+    language,
     publicationPolicy: "Only records directly published in configured authoritative feeds are returned. Unverified claims and third-party allegations are excluded.",
     generatedAt: new Date().toISOString(),
-    sourceHealth: {
-      canadianCyberCentre: results[0].status,
-      cisaKev: results[1].status
-    },
+    lastCheckedAt: new Date().toISOString(),
+    sourceHealth,
     count: items.length,
     items
   }, { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" } });
