@@ -94,6 +94,50 @@ export default function Home() {
 
   useEffect(() => { void loadFeed(); }, [language]);
 
+  useEffect(() => {
+    setAlertsEnabled(window.localStorage.getItem("cw-browser-alerts") === "enabled" &&
+      "Notification" in window && Notification.permission === "granted");
+  }, []);
+
+  async function enableAlerts() {
+    if (!("Notification" in window)) return;
+    const permission = await Notification.requestPermission();
+    const enabled = permission === "granted";
+    setAlertsEnabled(enabled);
+    window.localStorage.setItem("cw-browser-alerts", enabled ? "enabled" : "disabled");
+    if (enabled) new Notification("CyberWatch Canada alerts enabled", {
+      body: "You will be notified of newly confirmed Canadian incidents while this page is open."
+    });
+  }
+
+  useEffect(() => {
+    if (!alertsEnabled) return;
+    const checkForNewIncidents = async () => {
+      try {
+        const response = await fetch("/api/feed?lang=" + language, { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json() as FeedResponse;
+        const confirmed = data.items.filter(item => item.category === "Canadian incident" &&
+          (item.verification === "confirmed-incident" || item.verification === "corroborated-incident"));
+        const ids = confirmed.map(item => item.id);
+        if (seenIncidentIds.current === null) seenIncidentIds.current = ids;
+        else {
+          const previous = new Set(seenIncidentIds.current);
+          confirmed.filter(item => !previous.has(item.id)).forEach(item => {
+            new Notification("CyberWatch Canada — new confirmed incident", { body: item.title, tag: item.id });
+          });
+          seenIncidentIds.current = [...new Set([...seenIncidentIds.current, ...ids])];
+        }
+        setFeed(data);
+      } catch {
+        // Periodic checks must not interrupt dashboard use.
+      }
+    };
+    void checkForNewIncidents();
+    const timer = window.setInterval(() => void checkForNewIncidents(), 5 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [alertsEnabled, language]);
+
   const visibleItems = useMemo(() => (feed?.items ?? []).filter((item) => {
     if (filter === "canada") return item.region === "Canada";
     if (filter === "vulnerabilities") return item.category === "Known exploited vulnerability";
