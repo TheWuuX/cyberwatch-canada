@@ -112,18 +112,23 @@ export async function GET(request: NextRequest) {
         continue;
       }
       const records = source.result.value;
-      let sourceInserted = 0;
-      for (const item of records) {
-        const result = await sql`INSERT INTO threat_records
+      const result = await sql`
+        INSERT INTO threat_records
           (source_key,external_id,title,summary,source_url,source_name,category,verification,region,source_published_at,raw)
-          VALUES (${source.key},${item.id},${item.title},${item.summary},${item.url},${item.source},
-          ${item.category},${item.verification},${item.region},${item.publishedAt},${JSON.stringify(item)}::jsonb)
-          ON CONFLICT (source_key,external_id) DO UPDATE SET title=EXCLUDED.title,summary=EXCLUDED.summary,
+        SELECT ${source.key}, r.id, r.title, r.summary, r.url, r.source, r.category, r.verification,
+          r.region, r.published_at, r.raw
+        FROM jsonb_to_recordset(${JSON.stringify(records)}::jsonb) AS r(
+          id text,title text,summary text,url text,source text,category text,verification text,
+          region text,published_at timestamptz,raw jsonb
+        )
+        ON CONFLICT (source_key,external_id) DO UPDATE SET title=EXCLUDED.title,summary=EXCLUDED.summary,
           source_url=EXCLUDED.source_url,source_published_at=EXCLUDED.source_published_at,
           last_seen_at=NOW(),raw=EXCLUDED.raw
-          RETURNING (xmax = 0) AS inserted`;
-        if (result[0]?.inserted === true) { inserted++; sourceInserted++; } else { updated++; }
-      }
+        RETURNING (xmax = 0) AS inserted
+      `;
+      const sourceInserted = result.filter((row) => row.inserted === true).length;
+      inserted += sourceInserted;
+      updated += result.length - sourceInserted;
       await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
         VALUES (${source.key},${source.name},'online',NOW(),NOW(),${records.length},NULL)
         ON CONFLICT (source_key) DO UPDATE SET source_name=EXCLUDED.source_name,status='online',
