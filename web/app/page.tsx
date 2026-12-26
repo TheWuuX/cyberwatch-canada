@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AlertTriangle, ArrowUpRight, CheckCircle2, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin, Database, Radio, LockKeyhole, TrendingUp, Landmark, HeartPulse, Building2, Lightbulb, Globe2 } from "lucide-react";
 import ThreatMap from "./components/ThreatMap";
 
@@ -12,6 +12,8 @@ type FeedItem = {
 };
 type FeedResponse = { status: string; generatedAt: string; lastCheckedAt: string; count: number; items: FeedItem[]; sourceHealth: Record<string, string>; sourceDetails?: Record<string, {recordsSeen: number; lastCheckedAt: string; error: string | null}> };
 const EMPTY_FEED_ITEMS: FeedItem[] = [];
+const WATCHLIST_SECTORS = ["Government","Healthcare","Finance","Energy & utilities","Telecommunications","Transportation","Education & research","Municipal services"];
+const WATCHLIST_REGIONS = ["BC","AB","SK","MB","ON","QC","NB","NS","PE","NL","YT","NT","NU"];
 
 const copy = {
   en: {
@@ -80,6 +82,8 @@ export default function Home() {
   const [feed, setFeed] = useState<FeedResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
+  const seenIncidentIds = useRef<string[] | null>(null);
   const t = copy[language];
 
   async function loadFeed() {
