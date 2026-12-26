@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AlertTriangle, ArrowUpRight, CheckCircle2, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin, Database, Radio, LockKeyhole, TrendingUp, Landmark, HeartPulse, Building2, Lightbulb, Globe2 } from "lucide-react";
 import ThreatMap from "./components/ThreatMap";
 import IntelligenceHealth from "./components/IntelligenceHealth";
+import NationalIntelligenceCentres from "./components/NationalIntelligenceCentres";
 
 type FeedItem = {
   id: string; title: string; summary: string; url: string; publishedAt: string | null; incidentDate?: string | null; reportedAt?: string | null;
@@ -182,7 +183,7 @@ export default function Home() {
       <header className="cw-topbar">
         <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon cw-maple-brand" aria-hidden="true"><svg viewBox="0 0 64 64" role="presentation"><path d="M32 3 37 17 49 10 46 25 61 27 49 38 54 49 38 46 35 61 29 61 26 46 10 49 15 38 3 27 18 25 15 10 27 17Z" fill="currentColor"/><path d="M29 45h6l2 12H27Z" fill="currentColor"/></svg></span><span><strong>CyberWatch <b>Canada</b></strong><small>DETECT · ANALYSE · PROTECT</small></span></a>
         <div className="cw-command-title"><span>CANADA&apos;S CYBER THREAT INTELLIGENCE</span><strong>National Command Centre</strong></div>
-        <nav className="cw-nav"><a className="active" href="#dashboard">Dashboard</a><a href="#map">Threat map</a><a href="#feed">Intelligence feed</a><a href="#coverage">Reports</a><a href="#about">About</a><a href="#resources">Resources</a><a href="#contact">Contact</a></nav>
+        <nav className="cw-nav"><a className="active" href="#dashboard">Dashboard</a><a href="#map">Threat map</a><a href="#feed">Intelligence feed</a><a href="#situation-room">Situation room</a><a href="#coverage">Reports</a><a href="#about">About</a><a href="#resources">Resources</a><a href="#contact">Contact</a></nav>
         <div className="cw-top-actions"><span className="cw-live"><i/>{loading ? t.loading : feed?.status === "live" ? t.live : t.unavailable}</span><button className="cw-lang" onClick={() => setLanguage(language === "en" ? "fr" : "en")}>{language === "en" ? "FR" : "EN"}</button></div>
       </header>
 
@@ -228,6 +229,8 @@ export default function Home() {
             </section>
           </aside>
         </section>
+
+        <NationalIntelligenceCentres items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} />
 
         <section id="coverage" className="cw-command-lower">
           <article className="cw-panel cw-trends"><span className="cw-kicker">REPORTING ACTIVITY</span><h2>Source reporting trends</h2><p>Records received by month. Advisory and vulnerability records are not incident counts.</p><div className="cw-trend-bars">{monthlyTrend.map((point,index)=><div className="cw-trend-column" key={point.label+index}><strong>{point.count}</strong><div className="cw-trend-track"><i style={{height:`${Math.max(4,point.count/trendMax*100)}%`}}/></div><small>{point.label}</small></div>)}</div></article>
