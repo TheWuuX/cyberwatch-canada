@@ -55,6 +55,8 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
     let resizeObserver: ResizeObserver | null = null;
     let resetCamera: (() => void) | null = null;
     let focusRegion: ((event: Event) => void) | null = null;
+    let focusCountry: ((event: Event) => void) | null = null;
+    let globalView: (() => void) | null = null;
     loadCesium().then((Cesium) => {
       if (cancelled || !host.current) return;
       const imagery = Cesium.ImageryLayer.fromProviderAsync(
@@ -111,8 +113,24 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
           duration: 1.25
         });
       };
+      focusCountry = (event: Event) => {
+        const detail = (event as CustomEvent<{ latitude: number; longitude: number }>).detail;
+        if (!detail || !Number.isFinite(detail.latitude) || !Number.isFinite(detail.longitude)) return;
+        instance.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(detail.longitude, detail.latitude, 8500000),
+          orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 },
+          duration: 1.35
+        });
+      };
+      globalView = () => instance.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(0, 15, 25500000),
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 },
+        duration: 1.4
+      });
       window.addEventListener("cw-globe-reset", resetCamera);
       window.addEventListener("earth-globe-focus", focusRegion);
+      window.addEventListener("earth-globe-country", focusCountry);
+      window.addEventListener("earth-globe-global", globalView);
       resizeObserver = new ResizeObserver(() => instance.resize());
       resizeObserver.observe(host.current);
       setStatus("ready");
@@ -124,6 +142,8 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
       resizeObserver?.disconnect();
       if (resetCamera) window.removeEventListener("cw-globe-reset", resetCamera);
       if (focusRegion) window.removeEventListener("earth-globe-focus", focusRegion);
+      if (focusCountry) window.removeEventListener("earth-globe-country", focusCountry);
+      if (globalView) window.removeEventListener("earth-globe-global", globalView);
       viewer.current?.destroy();
       viewer.current = null;
     };
