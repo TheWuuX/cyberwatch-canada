@@ -101,7 +101,7 @@ function htmlText(value: string) {
 function extractRecentIncidentDate(summary: string): string | null {
   const cutoff = new Date(); cutoff.setMonth(cutoff.getMonth() - 6);
   const iso = summary.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
-  const monthDate = summary.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(?:(\d{1,2})(?:st|nd|rd|th)?[,]?\s+)?(20\d{2})\b/i);
+  const monthDate = summary.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(?:(\d{1,2})(?:st|nd|rd|th)?[,]?\s+)?(20\d{2})\b/i);
   let date: Date | null = null;
   if (iso) date = new Date(Date.UTC(Number(iso[1]), Number(iso[2])-1, Number(iso[3])));
   else if (monthDate) {
@@ -116,7 +116,7 @@ async function discoverOpcCanadaIncidents() {
   if (!response.ok) throw new Error(`Federal OPC HTTP ${response.status}`);
   const html = await response.text();
   const found: Array<{key:string; organization:string; title:string; summary:string; url:string; reportedAt:string; incidentType:string}> = [];
-  for (const match of html.matchAll(/<a\\b[^>]*href=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)) {
+  for (const match of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const title = htmlText(match[2]);
     if (!title || !/cyber.?attack|cyber.?incident|ransomware|data breach|hacked|unauthori[sz]ed access/i.test(title)) continue;
     const start = match.index ?? 0;
@@ -138,13 +138,13 @@ async function discoverOntarioIpcIncidents() {
   if (!response.ok) throw new Error(`Ontario IPC HTTP ${response.status}`);
   const html = await response.text();
   const found: Array<{key:string; organization:string; title:string; summary:string; url:string; reportedAt:string; incidentType:string}> = [];
-  for (const match of html.matchAll(/<a\\b[^>]*href=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)) {
+  for (const match of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const title = htmlText(match[2]);
     if (!title || !/cyber.?attack|cyber.?incident|ransomware|malware|phishing|hacked|network intrusion/i.test(title)) continue;
     const start = match.index ?? 0;
     const context = htmlText(html.slice(start, Math.min(html.length, start + 5000)));
     if (!/cyber.?attack|cyber.?incident|ransomware|malware|phishing|hacked|network intrusion/i.test(context)) continue;
-    const published = context.match(/Published on\\s+([A-Z][a-z]+\\s+\\d{1,2},\\s+20\\d{2})/i);
+    const published = context.match(/Published on\s+([A-Z][a-z]+\s+\d{1,2},\s+20\d{2})/i);
     if (!published) continue;
     const reportedAt = new Date(published[1]).toISOString();
     if (new Date(reportedAt).getTime() < Date.now() - 183*24*60*60*1000) continue;
@@ -214,7 +214,7 @@ function inferOrganization(text:string) {
     /((?:Government|City|Town|Municipality|County|Regional Municipality) of [A-Z][A-Za-z'’.-]+(?: [A-Z][A-Za-z'’.-]+){0,3})/,
     /((?:Alberta|Ontario|Quebec|Québec|British Columbia|Manitoba|Saskatchewan|Nova Scotia|New Brunswick|Newfoundland and Labrador|Prince Edward Island) government|Government of Canada)/i,
     /([A-Z][A-Za-z&'’.-]+(?: [A-Z][A-Za-z&'’.-]+){0,4} (?:University|College|Hospital|Airlines|Bank|Energy|Telecom|Communications|Health|Insurance|Services|Municipality|Police))/,
-    /(Canadian Blood Services|Global Affairs Canada|Interac|Énergir|Energir|Pacific Blue Cross|FreshBooks|Indigo|Flair Airlines|PointClickCare|Staples Canada|Rogers Communications|Canadian Tire|Shopify|McMaster University|Government of Alberta|Government of Ontario|Government of Quebec|Government of British Columbia|Government of Canada|City of Toronto|City of Ottawa|City of Calgary|City of Vancouver|Bell Canada|PowerSchool|IDScan\\.net)/i
+    /(Canadian Blood Services|Global Affairs Canada|Interac|Énergir|Energir|Pacific Blue Cross|FreshBooks|Indigo|Flair Airlines|PointClickCare|Staples Canada|Rogers Communications|Canadian Tire|Shopify|McMaster University|Government of Alberta|Government of Ontario|Government of Quebec|Government of British Columbia|Government of Canada|City of Toronto|City of Ottawa|City of Calgary|City of Vancouver|Bell Canada|PowerSchool|IDScan\.net)/i
   ];
   for(const pattern of patterns){const m=text.match(pattern);if(m?.[1])return m[1].trim();}
   return null;
