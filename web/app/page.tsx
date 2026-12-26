@@ -5,6 +5,8 @@ import { Activity, AlertTriangle, ArrowUpRight, CheckCircle2, Clock3, LoaderCirc
 import ThreatMap from "./components/ThreatMap";
 import IntelligenceHealth from "./components/IntelligenceHealth";
 import NationalIntelligenceCentres from "./components/NationalIntelligenceCentres";
+import PublicObservatoryHub from "./components/PublicObservatoryHub";
+import "./components/PublicObservatoryHub.css";
 
 type FeedItem = {
   id: string; title: string; summary: string; url: string; publishedAt: string | null; incidentDate?: string | null; reportedAt?: string | null;
@@ -199,6 +201,8 @@ export default function Home() {
           <div className="cw-updated"><span>LAST SOURCE CHECK</span><strong>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>{loading ? t.loading : feed?.status === "live" ? "Sources responding" : "Partial source availability"}</small></div>
         </section>
 
+        <PublicObservatoryHub language={language} />
+
         <section className="cw-metrics cw-command-metrics">
           <article className="cw-metric"><span>VERIFIED INCIDENT REPORTS</span><strong>{incidentCount}</strong><small>Confirmed or independently corroborated disclosures · past six months</small><i className="metric-icon"><MapPin size={19}/></i></article>
           <article className="cw-metric"><span>ALL SOURCE RECORDS</span><strong>{feed?.count ?? "—"}</strong><small>Official advisories and disclosures</small><i className="metric-icon"><Database size={19}/></i></article>
@@ -236,14 +240,38 @@ export default function Home() {
           </aside>
         </section>
 
-        <NationalIntelligenceCentres items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} />
+        <section id="situation-room" aria-label={language === "fr" ? "Contexte national et tendances" : "National context and trends"}>
+          <NationalIntelligenceCentres items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} />
+        </section>
 
         <section id="coverage" className="cw-command-lower">
           <article className="cw-panel cw-trends"><span className="cw-kicker">REPORTING ACTIVITY</span><h2>Source reporting trends</h2><p>Records received by month. Advisory and vulnerability records are not incident counts.</p><div className="cw-trend-bars">{monthlyTrend.map((point,index)=><div className="cw-trend-column" key={point.label+index}><strong>{point.count}</strong><div className="cw-trend-track"><i style={{height:`${Math.max(4,point.count/trendMax*100)}%`}}/></div><small>{point.label}</small></div>)}</div></article>
           <article className="cw-panel cw-sectors"><span className="cw-kicker">NATIONAL WATCHLIST</span><h2>Canadian watchlist</h2><p>Live counts show verified incident reports matched to each sector; the region chips show monitoring scope, not confirmed victim locations.</p>{WATCHLIST_SECTORS.map((label,index)=>{const SectorIcon=[Landmark,HeartPulse,Building2,Activity,Radio,Globe2,Lightbulb,ShieldCheck][index];return <div className="cw-sector-row" key={label}><SectorIcon size={16}/><span>{label}</span><b>{sectorCount(label)} VERIFIED</b></div>})}<div className="cw-watchlist-label">PROVINCES & TERRITORIES</div><div className="cw-watchlist-regions">{WATCHLIST_REGIONS.map(region=><span key={region}>{region}</span>)}</div><button className="cw-alert-enable" onClick={()=>void enableAlerts()}>{alertsEnabled?"BROWSER ALERTS ENABLED":"ENABLE BROWSER ALERTS"}</button><small className="cw-alert-note">Alerts check for newly confirmed incidents every five minutes while this page is open.</small></article>
           <article className="cw-panel cw-insights"><span className="cw-kicker">CYBERWATCH INSIGHTS</span><h2>Signal over noise.</h2><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Official advisories are action signals, not proof of a confirmed incident.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Victim pins require independent corroboration and an evidence-backed location.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Unverified claims and unsupported actor attributions remain unpublished.</span></div></article>
         </section>
-        <footer className="cw-footer"><span><ShieldCheck size={18}/> CyberWatch Canada</span><small>Independent public-source awareness project · Canada</small><small>DETECT · ANALYSE · PROTECT</small></footer>
+        <section id="resources" className="cw-public-info">
+          <span className="cw-kicker">{language === "fr" ? "APPRENDRE ET COMPRENDRE" : "LEARN & UNDERSTAND"}</span>
+          <h2>{language === "fr" ? "La cybersécurité expliquée à tous." : "Cybersecurity, explained for everyone."}</h2>
+          <p>{language === "fr" ? "CyberWatch Canada aide le public à comprendre les incidents, les avis, les vulnérabilités et les tendances numériques à partir de renseignements publics et de sources citées." : "CyberWatch Canada helps the public understand incidents, advisories, vulnerabilities and digital trends through public information and cited sources."}</p>
+          <div className="cw-public-info-grid">
+            <article><strong>{language === "fr" ? "Comprendre les avis" : "Understand advisories"}</strong><span>{language === "fr" ? "Un avis décrit un risque ou une mesure recommandée; il ne confirme pas automatiquement un incident." : "An advisory describes a risk or recommended action; it does not automatically confirm an incident."}</span></article>
+            <article><strong>{language === "fr" ? "Lire les niveaux de preuve" : "Read evidence levels"}</strong><span>{language === "fr" ? "Les étiquettes distinguent les faits confirmés, les corroborations et les renseignements incomplets." : "Labels distinguish confirmed facts, corroborated reporting and incomplete information."}</span></article>
+            <article><strong>{language === "fr" ? "Apprendre les gestes de base" : "Learn practical basics"}</strong><span>{language === "fr" ? "Utilisez l’authentification multifacteur, les mises à jour et des sauvegardes testées." : "Use multi-factor authentication, install updates and maintain tested backups."}</span></article>
+          </div>
+        </section>
+
+        <section id="about" className="cw-public-info">
+          <span className="cw-kicker">{language === "fr" ? "CONFIANCE ET TRANSPARENCE" : "TRUST & TRANSPARENCY"}</span>
+          <h2>{language === "fr" ? "Le signal, pas le bruit." : "Signal over noise."}</h2>
+          <p>{language === "fr" ? "La plateforme est strictement publique et éducative. Elle ne fournit pas de réponse aux incidents, de surveillance privée ni de capacités opérationnelles. Les informations sont limitées par ce qui est publiquement disponible et vérifiable." : "This platform is strictly public and educational. It does not provide incident response, private surveillance or operational capabilities. Its coverage is limited by what is publicly available and verifiable."}</p>
+          <div className="cw-public-info-grid">
+            <article><strong>{language === "fr" ? "Sources citées" : "Cited sources"}</strong><span>{language === "fr" ? "Les dossiers renvoient aux publications sources lorsqu’elles sont disponibles." : "Records link back to their source publications wherever available."}</span></article>
+            <article><strong>{language === "fr" ? "Incertitude visible" : "Visible uncertainty"}</strong><span>{language === "fr" ? "Les rumeurs et les attributions non étayées ne sont pas présentées comme des faits." : "Rumours and unsupported attributions are not presented as facts."}</span></article>
+            <article><strong>{language === "fr" ? "Limites honnêtes" : "Honest limitations"}</strong><span>{language === "fr" ? "L’absence de signal public ne prouve pas l’absence d’activité." : "The absence of public reporting does not prove the absence of activity."}</span></article>
+          </div>
+        </section>
+
+        <footer className="cw-footer"><span><ShieldCheck size={18}/> CyberWatch Canada</span><small>Independent public-source awareness project · Canada</small><small>PUBLIC · EDUCATIONAL · TRANSPARENT</small></footer>
       </div>
     </main>
   );
