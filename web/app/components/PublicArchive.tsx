@@ -134,7 +134,7 @@ export default function PublicArchive({ language }: Props) {
           const badge = isIncident ? (item.verification === "confirmed-incident" ? labels.confirmed : labels.verified) : isAdvisory ? labels.advisory : labels.kev;
           return <article className="cw-archive-item" key={item.id + item.category}>
             <div className="cw-archive-item-meta"><span className={isIncident ? "incident" : "signal"}>{badge}</span><time>{dateLabel(item.incidentDate || item.publishedAt, language)}</time></div>
-            <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title}<ArrowUpRight size={13}/></a></h3>
+            <h3>{isIncident ? <a href={`/incidents/${encodeURIComponent(item.id)}`}>{item.title}<ArrowUpRight size={13}/></a> : <a href={item.url} target="_blank" rel="noreferrer">{item.title}<ArrowUpRight size={13}/></a>}</h3>
             {item.summary && <p>{item.summary}</p>}
             <div className="cw-archive-source"><span>{labels.source}: {item.source}</span>{item.location && <span>{item.location}</span>}</div>
           </article>;
