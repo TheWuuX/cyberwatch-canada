@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 type MapItem = {
   id: string; title: string; summary: string; url: string; source: string;
-  category: string; region: string; publishedAt: string | null;
+  category: string; region: string; publishedAt: string | null; verification?: string;
   latitude?: number | null; longitude?: number | null; location?: string | null;
 };
 
@@ -20,6 +20,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
   const [globeReady, setGlobeReady] = useState(false);
   const [globeError, setGlobeError] = useState(false);
   const mappedItems = useMemo(() => items.filter((item) =>
+    item.verification === "corroborated-incident" &&
     typeof item.latitude === "number" && Number.isFinite(item.latitude) &&
     typeof item.longitude === "number" && Number.isFinite(item.longitude) &&
     item.latitude >= -90 && item.latitude <= 90 &&
