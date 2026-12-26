@@ -94,7 +94,7 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
         if (Cesium.defined(picked) && picked.id?.label) picked.id.label.show = true;
       }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
       const reset = () => instance.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(-98, 57, 12500000),
+        destination: Cesium.Cartesian3.fromDegrees(-98, 57, 18500000),
         orientation: { heading: 0, pitch: Cesium.Math.toRadians(-38), roll: 0 },
         duration: 1.1
       });
