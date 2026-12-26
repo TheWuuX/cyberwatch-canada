@@ -136,42 +136,41 @@ export default function Home() {
         <article><span>{t.checked}</span><strong className="stat-date">{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>UTC</small></article>
       </section>
 
-      <section className="command-grid">
-        <aside className="command-left">
-          <article className="command-panel activity-panel"><div className="panel-title"><Activity size={18} /><h2>{t.activityTitle}</h2></div><strong className="activity-number">{incidentCount}</strong><p>{incidentCount ? t.activityNote : t.activityQuiet}</p><div className="activity-meter"><i style={{ width: `${Math.min(100, incidentCount * 12)}%` }} /></div></article>
-          <article className="command-panel overview-panel"><div className="panel-title"><ShieldCheck size={18} /><h2>{t.coverageTitle}</h2></div>
-            <div className="coverage-stat"><span>{t.categories[0]}</span><strong>{advisoryCount}</strong></div>
-            <div className="coverage-stat"><span>{t.categories[1]}</span><strong>{kevCount}</strong></div>
-            <div className="coverage-stat"><span>{t.categories[2]}</span><strong>{incidentCount}</strong></div>
-            <p className="panel-footnote">{t.coverageDesc}</p>
-          </article>
-          <article id="coverage" className="command-panel source-panel"><div className="panel-title"><Database size={18} /><h2>{t.sourceStatus}</h2></div>
-            {Object.entries(feed?.sourceHealth ?? {}).map(([name, status]) => <div className="source-row" key={name}><span>{name === "canadianCyberCentre" ? "Canadian Cyber Centre" : name === "cisaKev" ? "CISA KEV" : name}</span><small className={status === "online" ? "source-online" : "source-offline"}>{status === "online" ? t.online : t.offline}</small></div>)}
-            {!totalSources && <p className="panel-footnote">{loading ? t.loading : t.unavailable}</p>}
-          </article>
-          <article className="command-panel priority-panel"><div className="panel-title"><Landmark size={18} /><h2>{t.priorityTitle}</h2></div><div className="priority-row"><Landmark size={14}/><span>{t.sectorGovernment}</span></div><div className="priority-row"><HeartPulse size={14}/><span>{t.sectorHealth}</span></div><div className="priority-row"><Building2 size={14}/><span>{t.sectorFinance}</span></div><div className="priority-row"><ShieldCheck size={14}/><span>{t.sectorInfrastructure}</span></div><p className="panel-footnote">{t.priorityNote}</p></article>
-        </aside>
-
-        <section className="command-map-panel">
+      <section className="intel-hero">
+        <section className="command-map-panel intel-globe-panel">
           <div className="command-map-heading"><div><div className="eyebrow"><MapPin size={13} /> {t.mapEyebrow}</div><h2>{t.mapTitle}</h2></div><span className="map-period">{t.sixMonths}</span></div>
           <p className="command-map-desc">{t.mapDesc}</p>
           <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} />
           <p className="command-map-note">{t.mapNote}</p>
         </section>
-
-        <aside id="feed" className="command-panel command-feed-panel">
+        <aside id="feed" className="command-panel command-feed-panel intel-feed-panel">
           <div className="panel-title feed-panel-title"><div><div className="eyebrow">{t.latest}</div><h2>{t.feedTitle}</h2></div><button className="refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={14} /> : <RefreshCw size={14} />}</button></div>
           <div className="feed-compact-note">{t.latestOnly}</div>
           <div className="feed-filters">{[["all", t.all], ["canada", t.canada], ["vulnerabilities", t.vulnerabilities]].map(([value, label]) => <button key={value} className={filter === value ? "filter active" : "filter"} onClick={() => setFilter(value)}>{label}</button>)}</div>
           {loading ? <div className="command-feed-empty"><LoaderCircle className="spin" size={22} /><p>{t.loadingFeed}</p></div> :
             visibleItems.length === 0 ? <div className="command-feed-empty"><Siren size={22} /><h3>{t.empty}</h3><p>{t.emptyDesc}</p></div> :
-            <div className="command-feed-list">{visibleItems.slice(0, 5).map((item) => <article className="command-feed-item" key={item.id + item.source}>
+            <div className="command-feed-list">{visibleItems.slice(0, 6).map((item) => <article className="command-feed-item" key={item.id + item.source}>
               <div className="command-feed-meta"><span className={item.category === "Canadian incident" ? "incident-tag" : "source-tag"}>{item.category === "Canadian advisory" ? t.advisory : item.category === "Canadian incident" ? t.incident : t.kev}</span><CheckCircle2 size={13} /></div>
               <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={12} /></a></h3>
               {item.summary && <p>{item.summary}</p>}
               <div className="command-feed-source"><span>{item.source}</span><time><Clock3 size={11} />{formatDate(item.publishedAt, language)}</time></div>
             </article>)}</div>}
         </aside>
+      </section>
+
+      <section id="coverage" className="intel-overview-grid">
+        <article className="command-panel activity-panel"><div className="panel-title"><Activity size={18} /><h2>{t.activityTitle}</h2></div><strong className="activity-number">{incidentCount}</strong><p>{incidentCount ? t.activityNote : t.activityQuiet}</p><div className="activity-meter"><i style={{ width: `${Math.min(100, incidentCount * 12)}%` }} /></div></article>
+        <article className="command-panel overview-panel"><div className="panel-title"><ShieldCheck size={18} /><h2>{t.coverageTitle}</h2></div>
+          <div className="coverage-stat"><span>{t.categories[0]}</span><strong>{advisoryCount}</strong></div>
+          <div className="coverage-stat"><span>{t.categories[1]}</span><strong>{kevCount}</strong></div>
+          <div className="coverage-stat"><span>{t.categories[2]}</span><strong>{incidentCount}</strong></div>
+          <p className="panel-footnote">{t.coverageDesc}</p>
+        </article>
+        <article className="command-panel source-panel"><div className="panel-title"><Database size={18} /><h2>{t.sourceStatus}</h2></div>
+          {Object.entries(feed?.sourceHealth ?? {}).map(([name, status]) => <div className="source-row" key={name}><span>{name === "canadianCyberCentre" ? "Canadian Cyber Centre" : name === "cisaKev" ? "CISA KEV" : name}</span><small className={status === "online" ? "source-online" : "source-offline"}>{status === "online" ? t.online : t.offline}</small></div>)}
+          {!totalSources && <p className="panel-footnote">{loading ? t.loading : t.unavailable}</p>}
+        </article>
+        <article className="command-panel priority-panel"><div className="panel-title"><Landmark size={18} /><h2>{t.priorityTitle}</h2></div><div className="priority-row"><Landmark size={14}/><span>{t.sectorGovernment}</span></div><div className="priority-row"><HeartPulse size={14}/><span>{t.sectorHealth}</span></div><div className="priority-row"><Building2 size={14}/><span>{t.sectorFinance}</span></div><div className="priority-row"><ShieldCheck size={14}/><span>{t.sectorInfrastructure}</span></div><p className="panel-footnote">{t.priorityNote}</p></article>
       </section>
 
       <section className="command-insight-grid">
