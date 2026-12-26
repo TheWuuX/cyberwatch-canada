@@ -8,7 +8,7 @@ type FeedItem = {
   id: string; title: string; summary: string; url: string; publishedAt: string | null;
   category: "Canadian advisory" | "Known exploited vulnerability" | "Canadian incident";
   verification: string; source: string; region: "Canada" | "International";
-  location?: string | null; latitude?: number | null; longitude?: number | null;
+  location?: string | null; locationRole?: string | null; latitude?: number | null; longitude?: number | null;
 };
 type FeedResponse = { status: string; generatedAt: string; lastCheckedAt: string; count: number; items: FeedItem[]; sourceHealth: Record<string, string> };
 const EMPTY_FEED_ITEMS: FeedItem[] = [];
