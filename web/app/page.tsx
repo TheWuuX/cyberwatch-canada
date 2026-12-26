@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowUpRight, Bell, CheckCircle2, Clock3, Globe2, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpRight, Bell, CheckCircle2, Clock3, Globe2, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin, Database, Radio, LockKeyhole } from "lucide-react";
 import ThreatMap from "./components/ThreatMap";
 
 type FeedItem = {
@@ -15,48 +15,54 @@ const EMPTY_FEED_ITEMS: FeedItem[] = [];
 
 const copy = {
   en: {
-    navFeed: "Threat feed", navCoverage: "Coverage", navAbout: "About", status: "PUBLIC MONITOR",
-    eyebrow: "CANADIAN CYBER THREAT INTELLIGENCE", title1: "See the threat.", title2: "Understand the risk.",
-    intro: "A clear view of publicly reported cyber incidents, vulnerabilities, and security advisories affecting Canada.",
-    explore: "Explore threat feed", verification: "How verification works",
-    note: "Public-source monitoring · Evidence-led reporting · Canadian focus",
-    tracking: "TRACKING STATUS", records: "VERIFIED SOURCE RECORDS", checked: "LAST SOURCE CHECK",
-    live: "Live source checks", partial: "Partial source availability", loading: "Connecting to official sources…",
-    coverage: "WHAT WE MONITOR", coverageTitle: "One national picture.", coverageDesc: "Coverage areas for the public threat feed.",
-    categories: ["Ransomware", "Phishing & fraud", "Critical infrastructure", "Vulnerabilities", "AI-enabled threats", "Quebec watch"],
-    mapEyebrow: "GEOGRAPHIC VIEW", mapTitle: "Threat activity globe", mapDesc: "Mapped records appear only when a source provides a usable location. Advisories without a verified incident location are not assigned invented coordinates.", mapEmpty: "No source-verified locations to plot yet.", mapCount: "mapped records", mapNote: "The current feeds mainly contain advisories and vulnerability notices, not confirmed incident locations.",
-    latest: "LATEST REPORTS", feedTitle: "Threat intelligence feed", refresh: "Refresh", latestOnly: "Showing the 6 latest records",
-    all: "All records", canada: "Canada", vulnerabilities: "Exploited vulnerabilities",
-    empty: "No records returned by the connected sources.", emptyDesc: "This does not mean there are no threats. Check source health and try again.",
-    loadingFeed: "Loading official source records…", official: "OFFICIAL SOURCE", advisory: "Canadian advisory",
-    kev: "Known exploited vulnerability", incident: "Corroborated Canadian incident", canadaRegion: "Canada", international: "International",
-    about: "TRUST BY DESIGN", aboutTitle: "Signal over noise.",
-    aboutText: "Records are published automatically only when they appear in configured authoritative feeds. An official advisory or vulnerability catalogue entry is not automatically evidence of a confirmed cyber incident in Canada.",
+    navDashboard: "Dashboard", navIncidents: "Reports", navCoverage: "Coverage", navAbout: "About",
+    status: "PUBLIC MONITOR", eyebrow: "CANADIAN CYBER THREAT INTELLIGENCE",
+    title: "Monitor. Verify. Protect.", intro: "A national view of publicly reported cyber threats, official advisories, and vulnerabilities affecting Canada.",
+    tracking: "MONITORING STATUS", records: "SOURCE RECORDS", incidents: "CORROBORATED INCIDENTS", checked: "LAST SOURCE CHECK",
+    live: "Live source checks", partial: "Partial source availability", unavailable: "Unavailable", loading: "Connecting to sources…",
+    mapEyebrow: "GEOGRAPHIC INTELLIGENCE", mapTitle: "Canadian threat activity",
+    mapDesc: "Only independently corroborated incidents with source-supported locations appear as pins. Advisories and vulnerabilities are not plotted as incidents.",
+    mapNote: "Historical view: the six-month incident window. Empty map means no qualifying verified locations are currently available—not that Canada has no cyber threats.",
+    latest: "LATEST SOURCE REPORTS", feedTitle: "Live intelligence feed", refresh: "Refresh", latestOnly: "Latest 5 records · newest first",
+    all: "All", canada: "Canada", vulnerabilities: "Vulnerabilities",
+    empty: "No source records are currently available.", emptyDesc: "Try refreshing later. An empty feed does not mean there are no threats.",
+    loadingFeed: "Loading source records…", official: "SOURCE-LINKED",
+    advisory: "Canadian advisory", kev: "Known exploited vulnerability", incident: "Corroborated Canadian incident",
+    canadaRegion: "Canada", international: "International", coverage: "MONITORING SCOPE",
+    coverageTitle: "National coverage", coverageDesc: "Live counts reflect records actually returned by connected sources.",
+    categories: ["Canadian advisories", "Known exploited vulnerabilities", "Corroborated incidents"],
+    about: "VERIFICATION & TRANSPARENCY", aboutTitle: "Signal over noise.",
+    aboutText: "An official advisory or vulnerability catalogue entry is not automatically evidence of a confirmed cyber incident in Canada. Incident pins require independent corroboration and a source-supported location.",
     sourceLinked: "Source-linked reporting", timestamps: "Transparent timestamps", confidence: "Clear verification labels",
-    footer: "Independent public-source awareness project · Canada", unavailable: "Unavailable",
-    policy: "Unverified claims, rumours, and unsupported threat-actor allegations are not published as verified events."
+    footer: "Independent public-source awareness project · Canada",
+    policy: "Unverified claims, rumours, and unsupported threat-actor allegations are not published as verified events.",
+    sourceStatus: "CONNECTED SOURCE HEALTH", online: "online", offline: "unavailable",
+    sixMonths: "PAST SIX MONTHS", privacy: "PRIVACY & TRANSPARENCY", privacyText: "Public-source intelligence only"
   },
   fr: {
-    navFeed: "Fil des menaces", navCoverage: "Couverture", navAbout: "À propos", status: "VEILLE PUBLIQUE",
-    eyebrow: "RENSEIGNEMENT SUR LES CYBERMENACES AU CANADA", title1: "Voir la menace.", title2: "Comprendre le risque.",
-    intro: "Un aperçu clair des incidents cyber publics, des vulnérabilités et des avis de sécurité qui touchent le Canada.",
-    explore: "Consulter le fil", verification: "Politique de vérification",
-    note: "Sources publiques · Rapports fondés sur des preuves · Priorité au Canada",
-    tracking: "ÉTAT DE LA VEILLE", records: "DOSSIERS DE SOURCES VÉRIFIÉES", checked: "DERNIÈRE VÉRIFICATION",
-    live: "Sources vérifiées en direct", partial: "Disponibilité partielle des sources", loading: "Connexion aux sources officielles…",
-    coverage: "CE QUE NOUS SURVEILLONS", coverageTitle: "Une vue nationale.", coverageDesc: "Domaines couverts par le fil public de menaces.",
-    categories: ["Rançongiciels", "Hameçonnage et fraude", "Infrastructures essentielles", "Vulnérabilités", "Menaces liées à l’IA", "Veille Québec"],
-    mapEyebrow: "VUE GÉOGRAPHIQUE", mapTitle: "Globe des activités de menace", mapDesc: "Les dossiers sont affichés uniquement lorsqu’une source fournit un emplacement exploitable. Aucun avis sans lieu d’incident vérifié ne reçoit de coordonnées inventées.", mapEmpty: "Aucun emplacement vérifié par une source à afficher pour le moment.", mapCount: "dossiers cartographiés", mapNote: "Les flux actuels contiennent surtout des avis et des vulnérabilités, et non des lieux d’incidents confirmés.",
-    latest: "DERNIERS RAPPORTS", feedTitle: "Fil de renseignement sur les menaces", refresh: "Actualiser", latestOnly: "Affichage des 6 dossiers les plus récents",
-    all: "Tous les dossiers", canada: "Canada", vulnerabilities: "Vulnérabilités exploitées",
-    empty: "Aucun dossier retourné par les sources connectées.", emptyDesc: "Cela ne signifie pas qu’il n’y a aucune menace. Vérifiez l’état des sources et réessayez.",
-    loadingFeed: "Chargement des dossiers officiels…", official: "SOURCE OFFICIELLE", advisory: "Avis canadien",
-    kev: "Vulnérabilité exploitée connue", incident: "Incident canadien corroboré", canadaRegion: "Canada", international: "International",
-    about: "LA CONFIANCE AVANT TOUT", aboutTitle: "Le signal, pas le bruit.",
-    aboutText: "Les dossiers sont publiés automatiquement uniquement lorsqu’ils figurent dans les flux de sources faisant autorité. Un avis officiel ou une entrée de catalogue de vulnérabilités ne prouve pas automatiquement qu’un incident cyber confirmé s’est produit au Canada.",
+    navDashboard: "Tableau de bord", navIncidents: "Rapports", navCoverage: "Couverture", navAbout: "À propos",
+    status: "VEILLE PUBLIQUE", eyebrow: "RENSEIGNEMENT SUR LES CYBERMENACES AU CANADA",
+    title: "Surveiller. Vérifier. Protéger.", intro: "Un aperçu national des cybermenaces signalées publiquement, des avis officiels et des vulnérabilités touchant le Canada.",
+    tracking: "ÉTAT DE LA VEILLE", records: "DOSSIERS DE SOURCES", incidents: "INCIDENTS CORROBORÉS", checked: "DERNIÈRE VÉRIFICATION",
+    live: "Sources vérifiées en direct", partial: "Disponibilité partielle", unavailable: "Indisponible", loading: "Connexion aux sources…",
+    mapEyebrow: "RENSEIGNEMENT GÉOGRAPHIQUE", mapTitle: "Activité des menaces au Canada",
+    mapDesc: "Seuls les incidents corroborés indépendamment avec un lieu appuyé par une source apparaissent. Les avis et vulnérabilités ne sont pas affichés comme incidents.",
+    mapNote: "Historique : période de six mois. Une carte vide signifie qu’aucun lieu vérifié admissible n’est disponible, et non qu’il n’y a aucune menace.",
+    latest: "DERNIERS RAPPORTS DES SOURCES", feedTitle: "Fil de renseignement en direct", refresh: "Actualiser", latestOnly: "5 dossiers récents · du plus récent au plus ancien",
+    all: "Tous", canada: "Canada", vulnerabilities: "Vulnérabilités",
+    empty: "Aucun dossier source disponible actuellement.", emptyDesc: "Réessayez plus tard. Un fil vide ne signifie pas qu’il n’y a aucune menace.",
+    loadingFeed: "Chargement des dossiers…", official: "SOURCE CITÉE",
+    advisory: "Avis canadien", kev: "Vulnérabilité exploitée connue", incident: "Incident canadien corroboré",
+    canadaRegion: "Canada", international: "International", coverage: "PORTÉE DE LA VEILLE",
+    coverageTitle: "Couverture nationale", coverageDesc: "Les nombres reflètent les dossiers réellement retournés par les sources connectées.",
+    categories: ["Avis canadiens", "Vulnérabilités exploitées connues", "Incidents corroborés"],
+    about: "VÉRIFICATION ET TRANSPARENCE", aboutTitle: "Le signal, pas le bruit.",
+    aboutText: "Un avis officiel ou une entrée de catalogue de vulnérabilités ne prouve pas automatiquement qu’un incident confirmé s’est produit au Canada. Les repères exigent une corroboration indépendante et un lieu appuyé par une source.",
     sourceLinked: "Sources citées", timestamps: "Horodatages transparents", confidence: "Niveaux de vérification clairs",
-    footer: "Projet indépendant de sensibilisation fondé sur des sources publiques · Canada", unavailable: "Indisponible",
-    policy: "Les rumeurs, affirmations non vérifiées et accusations non étayées contre des acteurs de menace ne sont pas publiées comme événements vérifiés."
+    footer: "Projet indépendant de sensibilisation fondé sur des sources publiques · Canada",
+    policy: "Les rumeurs, affirmations non vérifiées et accusations non étayées ne sont pas publiées comme événements vérifiés.",
+    sourceStatus: "ÉTAT DES SOURCES CONNECTÉES", online: "en ligne", offline: "indisponible",
+    sixMonths: "SIX DERNIERS MOIS", privacy: "CONFIDENTIALITÉ ET TRANSPARENCE", privacyText: "Renseignements de sources publiques uniquement"
   }
 };
 
@@ -66,9 +72,7 @@ function formatDate(value: string | null, language: "en" | "fr") {
   if (!Number.isFinite(date.getTime())) return "—";
   try {
     return new Intl.DateTimeFormat(language === "fr" ? "fr-CA" : "en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date) + " UTC";
-  } catch {
-    return "—";
-  }
+  } catch { return "—"; }
 }
 
 export default function Home() {
@@ -84,11 +88,8 @@ export default function Home() {
       const response = await fetch(`/api/feed?lang=${language}`, { cache: "no-store" });
       if (!response.ok) throw new Error("Feed request failed");
       setFeed(await response.json());
-    } catch {
-      setFeed(null);
-    } finally {
-      setLoading(false);
-    }
+    } catch { setFeed(null); }
+    finally { setLoading(false); }
   }
 
   useEffect(() => { void loadFeed(); }, [language]);
@@ -101,65 +102,74 @@ export default function Home() {
 
   const onlineSources = Object.values(feed?.sourceHealth ?? {}).filter((value) => value === "online").length;
   const totalSources = Object.keys(feed?.sourceHealth ?? {}).length;
+  const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && item.verification === "corroborated-incident").length;
+  const advisoryCount = (feed?.items ?? []).filter((item) => item.category === "Canadian advisory").length;
+  const kevCount = (feed?.items ?? []).filter((item) => item.category === "Known exploited vulnerability").length;
 
   return (
-    <main className="shell">
-      <header className="topbar">
-        <a className="brand" href="#"><span className="brand-mark"><ShieldCheck size={22} /></span><span>CYBERWATCH <b>CANADA</b></span></a>
-        <nav><a href="#feed">{t.navFeed}</a><a href="#map">{language === "fr" ? "Carte" : "Map"}</a><a href="#coverage">{t.navCoverage}</a><a href="#about">{t.navAbout}</a></nav>
-        <div className="top-actions">
-          <button className="language" onClick={() => setLanguage(language === "en" ? "fr" : "en")} aria-label="Switch language">{language === "en" ? "FR" : "EN"}</button>
-          <span className="status"><i /> {t.status}</span>
-        </div>
+    <main className="command-shell">
+      <header className="command-topbar">
+        <a className="command-brand" href="#"><span className="command-brand-mark"><ShieldCheck size={24} /></span><span><strong>CyberWatch <b>Canada</b></strong><small>MONITOR · VERIFY · PROTECT</small></span></a>
+        <nav className="command-nav"><a className="selected" href="#dashboard"><Activity size={15} /> {t.navDashboard}</a><a href="#feed"><ShieldCheck size={15} /> {t.navIncidents}</a><a href="#coverage"><Database size={15} /> {t.navCoverage}</a><a href="#about"><LockKeyhole size={15} /> {t.navAbout}</a></nav>
+        <div className="command-actions"><button className="language" onClick={() => setLanguage(language === "en" ? "fr" : "en")} aria-label="Switch language">{language === "en" ? "FR" : "EN"}</button><span className="command-live"><i /> {t.status}</span></div>
       </header>
 
-      <section className="hero">
-        <div className="eyebrow"><span /> {t.eyebrow}</div>
-        <h1>{t.title1}<br /><em>{t.title2}</em></h1>
-        <p className="intro">{t.intro}</p>
-        <div className="hero-actions"><a className="primary" href="#feed">{t.explore} <ArrowUpRight size={17} /></a><a className="secondary" href="#about">{t.verification}</a></div>
-        <div className="hero-note"><Activity size={15} /> {t.note}</div>
+      <section id="dashboard" className="command-heading">
+        <div><div className="eyebrow"><span />{t.eyebrow}</div><h1>{t.title}</h1><p>{t.intro}</p></div>
+        <div className="command-updated"><Radio size={17} /><span>{loading ? t.loading : feed?.status === "live" ? t.live : feed?.status === "partial" ? t.partial : t.unavailable}<small>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</small></span></div>
       </section>
 
-      <section className="metrics" aria-label="Threat feed status">
-        <div><span className="metric-label">{t.tracking}</span><strong>{loading ? t.loading : feed?.status === "live" ? t.live : feed?.status === "partial" ? t.partial : t.unavailable}</strong><small>{loading ? "…" : totalSources ? `${onlineSources}/${totalSources} sources online` : t.unavailable}</small></div>
-        <div><span className="metric-label">{t.records}</span><strong>{feed?.count ?? "—"}</strong><small>{t.official}</small></div>
-        <div><span className="metric-label">{t.checked}</span><strong>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>{feed ? "UTC" : t.unavailable}</small></div>
+      <section className="command-stats">
+        <article><span>{t.tracking}</span><strong className="stat-status">{loading ? "…" : feed?.status === "live" ? t.live : feed?.status === "partial" ? t.partial : t.unavailable}</strong><small>{totalSources ? `${onlineSources}/${totalSources} sources online` : "—"}</small></article>
+        <article><span>{t.records}</span><strong>{feed?.count ?? "—"}</strong><small>{t.official}</small></article>
+        <article><span>{t.incidents}</span><strong>{incidentCount}</strong><small>{t.sixMonths}</small></article>
+        <article><span>{t.checked}</span><strong className="stat-date">{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>UTC</small></article>
       </section>
 
-      <section id="map" className="map-section">
-        <div className="section-heading"><div><div className="eyebrow"><MapPin size={13} /> {t.mapEyebrow}</div><h2>{t.mapTitle}</h2></div><p>{t.mapDesc}</p></div>
-        <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} />
-        <p className="map-note">{t.mapNote}</p>
+      <section className="command-grid">
+        <aside className="command-left">
+          <article className="command-panel overview-panel"><div className="panel-title"><ShieldCheck size={18} /><h2>{t.coverageTitle}</h2></div>
+            <div className="coverage-stat"><span>{t.categories[0]}</span><strong>{advisoryCount}</strong></div>
+            <div className="coverage-stat"><span>{t.categories[1]}</span><strong>{kevCount}</strong></div>
+            <div className="coverage-stat"><span>{t.categories[2]}</span><strong>{incidentCount}</strong></div>
+            <p className="panel-footnote">{t.coverageDesc}</p>
+          </article>
+          <article id="coverage" className="command-panel source-panel"><div className="panel-title"><Database size={18} /><h2>{t.sourceStatus}</h2></div>
+            {Object.entries(feed?.sourceHealth ?? {}).map(([name, status]) => <div className="source-row" key={name}><span>{name === "canadianCyberCentre" ? "Canadian Cyber Centre" : name === "cisaKev" ? "CISA KEV" : name}</span><small className={status === "online" ? "source-online" : "source-offline"}>{status === "online" ? t.online : t.offline}</small></div>)}
+            {!totalSources && <p className="panel-footnote">{loading ? t.loading : t.unavailable}</p>}
+          </article>
+        </aside>
+
+        <section className="command-map-panel">
+          <div className="command-map-heading"><div><div className="eyebrow"><MapPin size={13} /> {t.mapEyebrow}</div><h2>{t.mapTitle}</h2></div><span className="map-period">{t.sixMonths}</span></div>
+          <p className="command-map-desc">{t.mapDesc}</p>
+          <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} />
+          <p className="command-map-note">{t.mapNote}</p>
+        </section>
+
+        <aside id="feed" className="command-panel command-feed-panel">
+          <div className="panel-title feed-panel-title"><div><div className="eyebrow">{t.latest}</div><h2>{t.feedTitle}</h2></div><button className="refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={14} /> : <RefreshCw size={14} />}</button></div>
+          <div className="feed-compact-note">{t.latestOnly}</div>
+          <div className="feed-filters">{[["all", t.all], ["canada", t.canada], ["vulnerabilities", t.vulnerabilities]].map(([value, label]) => <button key={value} className={filter === value ? "filter active" : "filter"} onClick={() => setFilter(value)}>{label}</button>)}</div>
+          {loading ? <div className="command-feed-empty"><LoaderCircle className="spin" size={22} /><p>{t.loadingFeed}</p></div> :
+            visibleItems.length === 0 ? <div className="command-feed-empty"><Siren size={22} /><h3>{t.empty}</h3><p>{t.emptyDesc}</p></div> :
+            <div className="command-feed-list">{visibleItems.slice(0, 5).map((item) => <article className="command-feed-item" key={item.id + item.source}>
+              <div className="command-feed-meta"><span className={item.category === "Canadian incident" ? "incident-tag" : "source-tag"}>{item.category === "Canadian advisory" ? t.advisory : item.category === "Canadian incident" ? t.incident : t.kev}</span><CheckCircle2 size={13} /></div>
+              <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={12} /></a></h3>
+              {item.summary && <p>{item.summary}</p>}
+              <div className="command-feed-source"><span>{item.source}</span><time><Clock3 size={11} />{formatDate(item.publishedAt, language)}</time></div>
+            </article>)}</div>}
+        </aside>
       </section>
 
-      <section id="coverage" className="section">
-        <div className="section-heading"><div><div className="eyebrow">{t.coverage}</div><h2>{t.coverageTitle}</h2></div><p>{t.coverageDesc}</p></div>
-        <div className="category-grid">{t.categories.map((label) => <article className="category" key={label}><span>{label}</span><ArrowUpRight size={16} /></article>)}</div>
+      <section id="about" className="command-trust">
+        <div className="trust-intro"><div className="eyebrow">{t.about}</div><h2>{t.aboutTitle}</h2><p>{t.aboutText}</p></div>
+        <div className="trust-item"><ShieldCheck size={25} /><strong>{t.sourceLinked}</strong><small>{t.official}</small></div>
+        <div className="trust-item"><Clock3 size={25} /><strong>{t.timestamps}</strong><small>UTC</small></div>
+        <div className="trust-item"><LockKeyhole size={25} /><strong>{t.privacy}</strong><small>{t.privacyText}</small></div>
       </section>
-
-      <section id="feed" className="feed-section">
-        <div className="section-heading"><div><div className="eyebrow">{t.latest}</div><h2>{t.feedTitle}</h2></div><button className="refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={15} /> : <RefreshCw size={15} />} {t.refresh}</button></div>
-        <div className="feed-compact-note">{t.latestOnly}</div>
-        <div className="feed-filters">
-          {[["all", t.all], ["canada", t.canada], ["vulnerabilities", t.vulnerabilities]].map(([value, label]) => <button key={value} className={filter === value ? "filter active" : "filter"} onClick={() => setFilter(value)}>{label}</button>)}
-        </div>
-        {loading ? <div className="empty-feed"><LoaderCircle className="spin" size={24} /><p>{t.loadingFeed}</p></div> :
-          visibleItems.length === 0 ? <div className="empty-feed"><div className="empty-icon"><Siren size={24} /></div><h3>{t.empty}</h3><p>{t.emptyDesc}</p></div> :
-          <div className="feed-list">{visibleItems.slice(0, 6).map((item) => <article className="feed-card" key={item.id + item.source}>
-            <div className="feed-card-top"><span className="record-type">{item.category === "Canadian advisory" ? t.advisory : item.category === "Canadian incident" ? t.incident : t.kev}</span><span className="verified"><CheckCircle2 size={13} /> {t.official}</span></div>
-            <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={14} /></a></h3>
-            {item.summary && <p>{item.summary}</p>}
-            <div className="feed-meta"><span><Globe2 size={13} /> {item.region === "Canada" ? t.canadaRegion : t.international}</span><span><ShieldCheck size={13} /> {item.source}</span><span><Clock3 size={13} /> {formatDate(item.publishedAt, language)}</span></div>
-          </article>)}</div>}
-      </section>
-
-      <section id="about" className="about">
-        <div><div className="eyebrow">{t.about}</div><h2>{t.aboutTitle}</h2></div>
-        <p>{t.aboutText}<br /><br />{t.policy}</p>
-        <div className="principles"><span><ShieldCheck size={16} /> {t.sourceLinked}</span><span><Bell size={16} /> {t.timestamps}</span><span><AlertTriangle size={16} /> {t.confidence}</span></div>
-      </section>
-      <footer><a className="brand" href="#"><span className="brand-mark"><ShieldCheck size={18} /></span><span>CYBERWATCH <b>CANADA</b></span></a><span>{t.footer}</span></footer>
+      <p className="command-policy"><AlertTriangle size={14} /> {t.policy}</p>
+      <footer className="command-footer"><a className="command-brand" href="#"><span className="command-brand-mark"><ShieldCheck size={20} /></span><span><strong>CyberWatch <b>Canada</b></strong><small>MONITOR · VERIFY · PROTECT</small></span></a><span>{t.footer}</span></footer>
     </main>
   );
 }
