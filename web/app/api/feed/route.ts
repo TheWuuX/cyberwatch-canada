@@ -15,6 +15,7 @@ type FeedItem = {
   source: string;
   region: "Canada" | "International";
   location?: string | null;
+  locationRole?: string | null;
   latitude?: number | null;
   longitude?: number | null;
 };
@@ -102,9 +103,9 @@ export async function GET(request: NextRequest) {
         )) AS url,
         c.incident_date AS "publishedAt", 'Canadian incident' AS category,
         'corroborated-incident' AS verification, 'Independent corroborating sources' AS source,
-        'Canada' AS region, c.location_name AS location, c.latitude, c.longitude
+        'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.latitude, c.longitude
         FROM incident_candidates c
-        WHERE c.status='verified'
+        WHERE c.status='verified' AND c.location_role='victim_target'
           AND c.incident_date >= NOW() - INTERVAL '6 months'
           AND c.latitude IS NOT NULL AND c.longitude IS NOT NULL
           AND c.location_name IS NOT NULL
