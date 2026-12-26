@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   ArrowRight, BookOpen, BrainCircuit, ChartNoAxesCombined, Globe2,
-  History, LibraryBig, MapPinned, Newspaper, Search, ShieldCheck, Sparkles
+  History, Newspaper, Search, ShieldCheck, Sparkles
 } from "lucide-react";
 
 type Language = "en" | "fr";
@@ -54,7 +54,7 @@ export default function PublicObservatoryHub({ language }: { language: Language 
     <section className="cw-observatory-hub" aria-labelledby="cw-observatory-title">
       <div className="cw-observatory-heading">
         <div>
-          <span className="cw-kicker">{fr ? "EXPLORE CYBERWATCH CANADA" : "EXPLORE CYBERWATCH CANADA"}</span>
+          <span className="cw-kicker">{fr ? "EXPLORER CYBERWATCH CANADA" : "EXPLORE CYBERWATCH CANADA"}</span>
           <h2 id="cw-observatory-title">{fr ? "Un observatoire. Huit façons d’explorer." : "One observatory. Eight ways to explore."}</h2>
           <p>{fr ? "Un espace public pour comprendre les cybermenaces, explorer les faits et apprendre à partir de sources transparentes." : "A public space to understand cyber threats, explore the evidence and learn from transparent sources."}</p>
         </div>
