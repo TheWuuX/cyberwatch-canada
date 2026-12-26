@@ -21,7 +21,7 @@ const copy = {
     tracking: "MONITORING STATUS", records: "SOURCE RECORDS", incidents: "CORROBORATED INCIDENTS", checked: "LAST SOURCE CHECK",
     live: "Live source checks", partial: "Partial source availability", unavailable: "Unavailable", loading: "Connecting to sources…",
     mapEyebrow: "GEOGRAPHIC INTELLIGENCE", mapTitle: "Canadian threat activity",
-    mapDesc: "Only independently corroborated incidents with source-supported victim locations appear as pins. A headquarters-city marker is labelled as such and does not claim the attack occurred there. Advisories and vulnerabilities are not plotted as incidents.",
+    mapDesc: "Only independently corroborated incidents with source-supported victim locations appear as pins. Organization headquarters, attacker origins, and unverified locations are never plotted. Advisories and vulnerabilities are not shown as incidents.",
     mapNote: "Historical view: the six-month incident window. Empty map means no qualifying verified locations are currently available—not that Canada has no cyber threats.",
     latest: "LATEST SOURCE REPORTS", feedTitle: "Live intelligence feed", refresh: "Refresh", latestOnly: "Latest 5 records · newest first",
     all: "All", canada: "Canada", vulnerabilities: "Vulnerabilities",
@@ -46,7 +46,7 @@ const copy = {
     tracking: "ÉTAT DE LA VEILLE", records: "DOSSIERS DE SOURCES", incidents: "INCIDENTS CORROBORÉS", checked: "DERNIÈRE VÉRIFICATION",
     live: "Sources vérifiées en direct", partial: "Disponibilité partielle", unavailable: "Indisponible", loading: "Connexion aux sources…",
     mapEyebrow: "RENSEIGNEMENT GÉOGRAPHIQUE", mapTitle: "Activité des menaces au Canada",
-    mapDesc: "Seuls les incidents corroborés indépendamment avec un lieu de victime appuyé par une source apparaissent. Un repère de ville du siège social est identifié comme tel et ne signifie pas que l’attaque s’y est produite. Les avis et vulnérabilités ne sont pas affichés comme incidents.",
+    mapDesc: "Seuls les incidents corroborés indépendamment avec un lieu de victime appuyé par une source apparaissent. Les sièges sociaux, les origines des attaques et les lieux non vérifiés ne sont jamais affichés. Les avis et vulnérabilités ne sont pas des incidents.",
     mapNote: "Historique : période de six mois. Une carte vide signifie qu’aucun lieu vérifié admissible n’est disponible, et non qu’il n’y a aucune menace.",
     latest: "DERNIERS RAPPORTS DES SOURCES", feedTitle: "Fil de renseignement en direct", refresh: "Actualiser", latestOnly: "5 dossiers récents · du plus récent au plus ancien",
     all: "Tous", canada: "Canada", vulnerabilities: "Vulnérabilités",
@@ -102,7 +102,7 @@ export default function Home() {
 
   const onlineSources = Object.values(feed?.sourceHealth ?? {}).filter((value) => value === "online").length;
   const totalSources = Object.keys(feed?.sourceHealth ?? {}).length;
-  const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && item.verification === "corroborated-incident").length;
+  const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && item.verification === "corroborated-incident" && item.locationRole === "victim" && typeof item.latitude === "number" && typeof item.longitude === "number" && item.publishedAt && new Date(item.publishedAt).getTime() >= Date.now() - 183 * 24 * 60 * 60 * 1000).length;
   const monthlyTrend = useMemo(() => {
     const now = new Date();
     return Array.from({ length: 6 }, (_, index) => {
@@ -113,7 +113,6 @@ export default function Home() {
     });
   }, [feed, language]);
   const trendMax = Math.max(1, ...monthlyTrend.map(point => point.count));
-  const advisoryCount = (feed?.items ?? []).filter((item) => item.category === "Canadian advisory").length;
   const kevCount = (feed?.items ?? []).filter((item) => item.category === "Known exploited vulnerability").length;
 
   return (
@@ -133,7 +132,7 @@ export default function Home() {
 
         <section className="cw-metrics cw-command-metrics">
           <article className="cw-metric"><span>VERIFIED VICTIM LOCATIONS</span><strong>{incidentCount}</strong><small>Evidence-backed · past six months</small><i className="metric-icon"><MapPin size={19}/></i></article>
-          <article className="cw-metric"><span>CANADIAN SOURCE RECORDS</span><strong>{feed?.count ?? "—"}</strong><small>Official advisories and disclosures</small><i className="metric-icon"><Database size={19}/></i></article>
+          <article className="cw-metric"><span>ALL SOURCE RECORDS</span><strong>{feed?.count ?? "—"}</strong><small>Official advisories and disclosures</small><i className="metric-icon"><Database size={19}/></i></article>
           <article className="cw-metric"><span>KNOWN EXPLOITED VULNERABILITIES</span><strong>{kevCount}</strong><small>CISA KEV catalogue</small><i className="metric-icon"><AlertTriangle size={19}/></i></article>
           <article className="cw-metric"><span>CONNECTED SOURCES</span><strong>{onlineSources}<em>/{totalSources}</em></strong><small>Current source availability</small><i className="metric-icon"><Radio size={19}/></i></article>
         </section>
@@ -146,7 +145,7 @@ export default function Home() {
             <div className="cw-national-stat"><span>Source records</span><strong>{feed?.count ?? "—"}</strong></div>
             <div className="cw-national-stat"><span>Source availability</span><strong>{onlineSources}/{totalSources}</strong></div>
             <div className="cw-legend"><span><i className="legend-victim"/> Verified victim</span><span><i className="legend-pending"/> Under review</span><span><i className="legend-source"/> Source monitoring</span></div>
-            <div className="cw-national-note"><ShieldCheck size={17}/><span>Only corroborated incidents with evidence-backed victim locations are mapped. No attacker-origin pins.</span></div>
+            <div className="cw-national-note"><ShieldCheck size={17}/><span>Only corroborated victim locations are mapped. Headquarters and attacker origins are excluded.</span></div>
           </aside>
 
           <article id="map" className="cw-panel cw-map cw-command-map">
