@@ -1,0 +1,120 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+declare global {
+  interface Window { Cesium?: any; }
+}
+
+type Marker = { id: string; title: string; location?: string | null; latitude: number; longitude: number };
+
+const CESIUM_VERSION = "1.124";
+const CESIUM_BASE = `https://cesium.com/downloads/cesiumjs/releases/${CESIUM_VERSION}/Build/Cesium/`;
+let cesiumLoader: Promise<any> | null = null;
+
+function loadCesium(): Promise<any> {
+  if (typeof window === "undefined") return Promise.reject(new Error("Browser only"));
+  if (window.Cesium) return Promise.resolve(window.Cesium);
+  if (!cesiumLoader) {
+    cesiumLoader = new Promise((resolve, reject) => {
+      (window as any).CESIUM_BASE_URL = CESIUM_BASE;
+      if (!document.querySelector('link[data-cw-cesium]')) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = CESIUM_BASE + "Widgets/widgets.css";
+        link.dataset.cwCesium = "true";
+        document.head.appendChild(link);
+      }
+      const existing = document.querySelector<HTMLScriptElement>('script[data-cw-cesium]');
+      const script = existing ?? document.createElement("script");
+      const done = () => window.Cesium ? resolve(window.Cesium) : reject(new Error("CesiumJS failed to initialise"));
+      script.addEventListener("load", done, { once: true });
+      script.addEventListener("error", () => reject(new Error("Unable to load CesiumJS")), { once: true });
+      if (!existing) {
+        script.src = CESIUM_BASE + "Cesium.js";
+        script.async = true;
+        script.dataset.cwCesium = "true";
+        document.head.appendChild(script);
+      } else if (window.Cesium) done();
+    }).catch(error => { cesiumLoader = null; throw error; });
+  }
+  return cesiumLoader;
+}
+
+export default function CesiumGlobe({ markers, language }: { markers: Marker[]; language: "en" | "fr" }) {
+  const host = useRef<HTMLDivElement>(null);
+  const viewer = useRef<any>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [error, setError] = useState("");
+  const fr = language === "fr";
+
+  useEffect(() => {
+    let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
+    loadCesium().then((Cesium) => {
+      if (cancelled || !host.current) return;
+      const imagery = new Cesium.ArcGisMapServerImageryProvider({
+        url: "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
+      });
+      const instance = new Cesium.Viewer(host.current, {
+        imageryProvider: imagery,
+        terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+        animation: false, timeline: false, geocoder: false, homeButton: false,
+        sceneModePicker: false, baseLayerPicker: false, navigationHelpButton: false,
+        fullscreenButton: false, infoBox: false, selectionIndicator: false,
+        shouldAnimate: true, requestRenderMode: false,
+        creditContainer: document.createElement("div")
+      });
+      viewer.current = instance;
+      instance.scene.globe.enableLighting = true;
+      instance.scene.globe.showGroundAtmosphere = true;
+      instance.scene.backgroundColor = Cesium.Color.fromCssColorString("#030b16");
+      instance.scene.skyAtmosphere.show = true;
+      instance.scene.screenSpaceCameraController.minimumZoomDistance = 1200000;
+      instance.scene.screenSpaceCameraController.maximumZoomDistance = 26000000;
+      instance.camera.setView({
+        destination: Cesium.Cartesian3.fromDegrees(-98, 57, 12500000),
+        orientation: { heading: Cesium.Math.toRadians(0), pitch: Cesium.Math.toRadians(-7), roll: 0 }
+      });
+      markers.forEach(marker => {
+        instance.entities.add({
+          id: marker.id,
+          name: marker.title,
+          description: marker.location ?? (fr ? "Lieu documenté de la victime ou cible" : "Documented victim or target location"),
+          position: Cesium.Cartesian3.fromDegrees(marker.longitude, marker.latitude, 2500),
+          point: { pixelSize: 11, color: Cesium.Color.fromCssColorString("#ff5968"), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+          label: { text: marker.location ?? marker.title, font: "11px sans-serif", fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -18), show: false, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6500000) }
+        });
+      });
+      const handler = new Cesium.ScreenSpaceEventHandler(instance.scene.canvas);
+      handler.setInputAction((movement: any) => {
+        const picked = instance.scene.pick(movement.position);
+        if (Cesium.defined(picked) && picked.id?.label) picked.id.label.show = true;
+      }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+      const reset = () => instance.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(-98, 57, 12500000),
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-7), roll: 0 },
+        duration: 1.1
+      });
+      window.addEventListener("cw-globe-reset", reset);
+      resizeObserver = new ResizeObserver(() => instance.resize());
+      resizeObserver.observe(host.current);
+      setStatus("ready");
+      return () => { handler.destroy(); window.removeEventListener("cw-globe-reset", reset); };
+    }).catch(err => {
+      if (!cancelled) { setError(err instanceof Error ? err.message : "Globe unavailable"); setStatus("error"); }
+    });
+    return () => {
+      cancelled = true;
+      resizeObserver?.disconnect();
+      viewer.current?.destroy();
+      viewer.current = null;
+    };
+  }, []);
+
+  return <div className="cw-cesium-wrap">
+    <div ref={host} className="cw-cesium-canvas" role="img" aria-label={fr ? "Globe terrestre 3D interactif centré sur le Canada. Faites glisser pour tourner et utilisez la molette pour zoomer." : "Interactive 3D Earth centred on Canada. Drag to rotate and use the wheel to zoom."} />
+    {status !== "ready" && <div className="cw-cesium-status">{status === "loading" ? (fr ? "Chargement du globe 3D…" : "Loading 3D Earth…") : (fr ? "Le globe 3D est indisponible. Vérifiez la connexion et actualisez." : "3D globe unavailable. Check connectivity and refresh.")}{error && <small>{error}</small>}</div>}
+    <div className="cw-cesium-attribution">ESRI World Imagery · CesiumJS · {markers.length} {fr ? "lieux vérifiés" : "verified locations"}</div>
+  </div>;
+}
