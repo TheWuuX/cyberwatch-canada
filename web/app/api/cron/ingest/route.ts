@@ -189,6 +189,7 @@ export async function GET(request: NextRequest) {
     CHECK ((latitude IS NULL AND longitude IS NULL) OR
       (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
   )`;
+  await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT CHECK (location_role IN ('victim_target'))`;
   await sql`CREATE TABLE IF NOT EXISTS incident_evidence (
     id BIGSERIAL PRIMARY KEY, candidate_id BIGINT NOT NULL REFERENCES incident_candidates(id) ON DELETE CASCADE,
     source_key TEXT NOT NULL, source_name TEXT NOT NULL, source_url TEXT NOT NULL,
