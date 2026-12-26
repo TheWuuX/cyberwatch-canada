@@ -117,75 +117,63 @@ export default function Home() {
   const kevCount = (feed?.items ?? []).filter((item) => item.category === "Known exploited vulnerability").length;
 
   return (
-    <main className="command-shell">
-      <header className="command-topbar">
-        <a className="command-brand" href="#"><span className="command-brand-mark"><ShieldCheck size={24} /></span><span><strong>CyberWatch <b>Canada</b></strong><small>MONITOR · VERIFY · PROTECT</small></span></a>
-        <nav className="command-nav"><a className="selected" href="#dashboard"><Activity size={15} /> {t.navDashboard}</a><a href="#feed"><ShieldCheck size={15} /> {t.navIncidents}</a><a href="#coverage"><Database size={15} /> {t.navCoverage}</a><a href="#about"><LockKeyhole size={15} /> {t.navAbout}</a></nav>
-        <div className="command-motto"><Globe2 size={20} /><span>{t.motto}</span></div><div className="command-actions"><button className="language" onClick={() => setLanguage(language === "en" ? "fr" : "en")} aria-label="Switch language">{language === "en" ? "FR" : "EN"}</button><span className="command-live"><i /> {t.status}</span></div>
+    <main className="cw-app">
+      <header className="cw-topbar">
+        <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon"><ShieldCheck size={25}/></span><span><strong>CyberWatch <b>Canada</b></strong><small>MONITOR · VERIFY · PROTECT</small></span></a>
+        <nav className="cw-nav"><a className="active" href="#dashboard">Overview</a><a href="#map">Victim map</a><a href="#feed">Intelligence feed</a><a href="#coverage">Coverage</a></nav>
+        <div className="cw-top-actions"><span className="cw-live"><i/>{loading ? t.loading : feed?.status === "live" ? t.live : t.unavailable}</span><button className="cw-lang" onClick={() => setLanguage(language === "en" ? "fr" : "en")}>{language === "en" ? "FR" : "EN"}</button></div>
       </header>
 
-      <section id="dashboard" className="command-heading">
-        <div><div className="eyebrow"><span />{t.eyebrow}</div><h1>{t.title}</h1><p>{t.intro}</p></div>
-        <div className="command-updated"><Radio size={17} /><span>{loading ? t.loading : feed?.status === "live" ? t.live : feed?.status === "partial" ? t.partial : t.unavailable}<small>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</small></span></div>
-      </section>
-
-      <section className="command-stats">
-        <article><span>{t.tracking}</span><strong className="stat-status">{loading ? "…" : feed?.status === "live" ? t.live : feed?.status === "partial" ? t.partial : t.unavailable}</strong><small>{totalSources ? `${onlineSources}/${totalSources} sources online` : "—"}</small></article>
-        <article><span>{t.records}</span><strong>{feed?.count ?? "—"}</strong><small>{t.official}</small></article>
-        <article><span>{t.incidents}</span><strong>{incidentCount}</strong><small>{t.sixMonths}</small></article>
-        <article><span>{t.checked}</span><strong className="stat-date">{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>UTC</small></article>
-      </section>
-
-      <section className="intel-hero">
-        <section className="command-map-panel intel-globe-panel">
-          <div className="command-map-heading"><div><div className="eyebrow"><MapPin size={13} /> {t.mapEyebrow}</div><h2>{t.mapTitle}</h2></div><span className="map-period">{t.sixMonths}</span></div>
-          <p className="command-map-desc">{t.mapDesc}</p>
-          <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} />
-          <p className="command-map-note">{t.mapNote}</p>
-        </section>
-        <aside id="feed" className="command-panel command-feed-panel intel-feed-panel">
-          <div className="panel-title feed-panel-title"><div><div className="eyebrow">{t.latest}</div><h2>{t.feedTitle}</h2></div><button className="refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={14} /> : <RefreshCw size={14} />}</button></div>
-          <div className="feed-compact-note">{t.latestOnly}</div>
-          <div className="feed-filters">{[["all", t.all], ["canada", t.canada], ["vulnerabilities", t.vulnerabilities]].map(([value, label]) => <button key={value} className={filter === value ? "filter active" : "filter"} onClick={() => setFilter(value)}>{label}</button>)}</div>
-          {loading ? <div className="command-feed-empty"><LoaderCircle className="spin" size={22} /><p>{t.loadingFeed}</p></div> :
-            visibleItems.length === 0 ? <div className="command-feed-empty"><Siren size={22} /><h3>{t.empty}</h3><p>{t.emptyDesc}</p></div> :
-            <div className="command-feed-list">{visibleItems.slice(0, 6).map((item) => <article className="command-feed-item" key={item.id + item.source}>
-              <div className="command-feed-meta"><span className={item.category === "Canadian incident" ? "incident-tag" : "source-tag"}>{item.category === "Canadian advisory" ? t.advisory : item.category === "Canadian incident" ? t.incident : t.kev}</span><CheckCircle2 size={13} /></div>
-              <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={12} /></a></h3>
-              {item.summary && <p>{item.summary}</p>}
-              <div className="command-feed-source"><span>{item.source}</span><time><Clock3 size={11} />{formatDate(item.publishedAt, language)}</time></div>
-            </article>)}</div>}
+      <div className="cw-layout">
+        <aside className="cw-sidebar">
+          <span className="cw-side-label">COMMAND</span>
+          <a className="selected" href="#dashboard"><Activity size={16}/> Dashboard</a>
+          <a href="#map"><MapPin size={16}/> Victim locations</a>
+          <a href="#feed"><Radio size={16}/> Source reports</a>
+          <a href="#coverage"><Database size={16}/> Source health</a>
+          <div className="cw-side-rule"/>
+          <span className="cw-side-label">MONITORING</span>
+          <div className="cw-side-status"><i/> Public sources</div>
+          <div className="cw-side-foot">Canada<br/>UTC timestamps<br/>Public-source intelligence</div>
         </aside>
-      </section>
 
-      <section id="coverage" className="intel-overview-grid">
-        <article className="command-panel activity-panel"><div className="panel-title"><Activity size={18} /><h2>{t.activityTitle}</h2></div><strong className="activity-number">{incidentCount}</strong><p>{incidentCount ? t.activityNote : t.activityQuiet}</p><div className="activity-meter"><i style={{ width: `${Math.min(100, incidentCount * 12)}%` }} /></div></article>
-        <article className="command-panel overview-panel"><div className="panel-title"><ShieldCheck size={18} /><h2>{t.coverageTitle}</h2></div>
-          <div className="coverage-stat"><span>{t.categories[0]}</span><strong>{advisoryCount}</strong></div>
-          <div className="coverage-stat"><span>{t.categories[1]}</span><strong>{kevCount}</strong></div>
-          <div className="coverage-stat"><span>{t.categories[2]}</span><strong>{incidentCount}</strong></div>
-          <p className="panel-footnote">{t.coverageDesc}</p>
-        </article>
-        <article className="command-panel source-panel"><div className="panel-title"><Database size={18} /><h2>{t.sourceStatus}</h2></div>
-          {Object.entries(feed?.sourceHealth ?? {}).map(([name, status]) => <div className="source-row" key={name}><span>{name === "canadianCyberCentre" ? "Canadian Cyber Centre" : name === "cisaKev" ? "CISA KEV" : name}</span><small className={status === "online" ? "source-online" : "source-offline"}>{status === "online" ? t.online : t.offline}</small></div>)}
-          {!totalSources && <p className="panel-footnote">{loading ? t.loading : t.unavailable}</p>}
-        </article>
-        <article className="command-panel priority-panel"><div className="panel-title"><Landmark size={18} /><h2>{t.priorityTitle}</h2></div><div className="priority-row"><Landmark size={14}/><span>{t.sectorGovernment}</span></div><div className="priority-row"><HeartPulse size={14}/><span>{t.sectorHealth}</span></div><div className="priority-row"><Building2 size={14}/><span>{t.sectorFinance}</span></div><div className="priority-row"><ShieldCheck size={14}/><span>{t.sectorInfrastructure}</span></div><p className="panel-footnote">{t.priorityNote}</p></article>
-      </section>
+        <div className="cw-main">
+          <section id="dashboard" className="cw-welcome">
+            <div><div className="cw-kicker">CANADIAN CYBER THREAT INTELLIGENCE</div><h1>National threat overview<span>.</span></h1><p>Monitor public reporting. Verify incidents. Track affected Canadian organizations.</p></div>
+            <div className="cw-updated"><span>LAST SOURCE CHECK</span><strong>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>{loading ? t.loading : feed?.status === "live" ? "Sources responding" : "Source status unavailable"}</small></div>
+          </section>
 
-      <section className="command-insight-grid">
-        <article className="command-panel trend-panel"><div className="panel-title"><TrendingUp size={18}/><h2>{t.trendTitle}</h2></div><p className="panel-footnote">{t.trendNote}</p><div className="trend-bars">{monthlyTrend.map((point,index)=><div className="trend-column" key={`${point.label}-${index}`}><span className="trend-value">{point.count || ""}</span><div className="trend-track"><i style={{height:`${Math.max(3,(point.count/trendMax)*100)}%`}}/></div><small>{point.label}</small></div>)}</div></article>
-        <article className="command-panel insight-panel"><div className="panel-title"><Lightbulb size={18}/><h2>{t.insightTitle}</h2></div><ul><li>{t.insightOne}</li><li>{t.insightTwo}</li><li>{t.insightThree}</li></ul><div className="system-status"><i className={onlineSources === 0 ? "status-dot status-offline" : onlineSources === totalSources ? "status-dot" : "status-dot status-warn"}/><span>{t.systemTitle}: {loading ? t.loading : onlineSources === 0 ? t.systemDown : onlineSources === totalSources ? t.systemReady : t.systemPartial}</span></div></article>
-      </section>
+          <section className="cw-metrics">
+            <article className="cw-metric"><span>VERIFIED VICTIM LOCATIONS</span><strong>{incidentCount}</strong><small>Past six months · evidence-backed only</small><i className="metric-icon"><MapPin size={19}/></i></article>
+            <article className="cw-metric"><span>SOURCE RECORDS</span><strong>{feed?.count ?? "—"}</strong><small>Advisories and vulnerability reports</small><i className="metric-icon"><Database size={19}/></i></article>
+            <article className="cw-metric"><span>KNOWN EXPLOITED VULNERABILITIES</span><strong>{kevCount}</strong><small>CISA KEV catalogue records</small><i className="metric-icon"><AlertTriangle size={19}/></i></article>
+            <article className="cw-metric"><span>CONNECTED SOURCES</span><strong>{onlineSources}<em>/{totalSources}</em></strong><small>{totalSources ? "Live source connectivity" : "Status unavailable"}</small><i className="metric-icon"><Radio size={19}/></i></article>
+          </section>
 
-      <section id="about" className="command-trust">
-        <div className="trust-intro"><div className="eyebrow">{t.about}</div><h2>{t.aboutTitle}</h2><p>{t.aboutText}</p></div>
-        <div className="trust-item"><ShieldCheck size={25} /><strong>{t.sourceLinked}</strong><small>{t.official}</small></div>
-        <div className="trust-item"><Clock3 size={25} /><strong>{t.timestamps}</strong><small>UTC</small></div>
-        <div className="trust-item"><LockKeyhole size={25} /><strong>{t.privacy}</strong><small>{t.privacyText}</small></div>
-      </section>
-      <p className="command-policy"><AlertTriangle size={14} /> {t.policy}</p>
-      <footer className="command-footer"><a className="command-brand" href="#"><span className="command-brand-mark"><ShieldCheck size={20} /></span><span><strong>CyberWatch <b>Canada</b></strong><small>MONITOR · VERIFY · PROTECT</small></span></a><span>{t.footer}</span></footer>
+          <section className="cw-workspace">
+            <article id="map" className="cw-panel cw-map">
+              <div className="cw-panel-head"><div><span className="cw-kicker">GEOGRAPHIC INTELLIGENCE</span><h2>Canadian victim locations</h2><p>Only independently corroborated incidents with evidence-supported victim locations are plotted. Attack origins and target-only locations are excluded.</p></div><span className="cw-period">LAST 6 MONTHS</span></div>
+              <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language}/>
+              <div className="cw-map-foot"><span><i/> Victim locations only</span><span>Drag to rotate · Select a pin for its source</span></div>
+            </article>
+
+            <aside id="feed" className="cw-panel cw-feed">
+              <div className="cw-feed-head"><div><span className="cw-kicker">LATEST SOURCE REPORTS</span><h2>Intelligence feed</h2><small>Newest reports first</small></div><button className="cw-refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}</button></div>
+              <div className="cw-filters">{[["all",t.all],["canada",t.canada],["vulnerabilities",t.vulnerabilities]].map(([value,label])=><button key={value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{label}</button>)}</div>
+              {loading ? <div className="cw-empty"><LoaderCircle className="spin" size={23}/><p>{t.loadingFeed}</p></div> : visibleItems.length===0 ? <div className="cw-empty"><Siren size={25}/><strong>{t.empty}</strong><p>{t.emptyDesc}</p></div> :
+                <div className="cw-feed-list">{visibleItems.slice(0,7).map(item=><article className="cw-feed-item" key={item.id+item.source}><div className="cw-item-meta"><span>{item.category==="Canadian advisory"?t.advisory:item.category==="Canadian incident"?t.incident:t.kev}</span><time>{formatDate(item.publishedAt,language)}</time></div><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13}/></a></h3>{item.summary&&<p>{item.summary}</p>}<small>{item.source}</small></article>)}</div>}
+            </aside>
+          </section>
+
+          <section id="coverage" className="cw-lower">
+            <article className="cw-panel cw-coverage"><span className="cw-kicker">NATIONAL MONITORING</span><h2>Coverage snapshot</h2><div><span>Canadian advisories</span><strong>{advisoryCount}</strong></div><div><span>Known exploited vulnerabilities</span><strong>{kevCount}</strong></div><div><span>Corroborated incidents</span><strong>{incidentCount}</strong></div><small>Counts reflect records returned by connected sources, not estimates.</small></article>
+            <article className="cw-panel cw-sources"><span className="cw-kicker">CONNECTIVITY</span><h2>Source health</h2>{Object.entries(feed?.sourceHealth??{}).map(([name,status])=><div key={name}><span>{name==="canadianCyberCentre"?"Canadian Cyber Centre":name==="cisaKev"?"CISA KEV":name}</span><strong className={status==="online"?"ok":"bad"}>{status==="online"?"ONLINE":"UNAVAILABLE"}</strong></div>)}{!totalSources&&<p>{loading?t.loading:t.unavailable}</p>}</article>
+            <article className="cw-panel cw-principles"><span className="cw-kicker">PUBLISHING STANDARD</span><h2>Signal over noise.</h2><p>Official advisories are not proof of a cyber incident. Victim pins require independent incident corroboration and a source-supported location.</p><ul><li>Unverified claims remain unpublished.</li><li>Threat-actor attribution requires evidence.</li><li>Victim locations only — never attack origins.</li></ul></article>
+          </section>
+
+          <footer className="cw-footer"><span><ShieldCheck size={18}/> CyberWatch Canada</span><small>Independent public-source awareness project · Canada</small><small>MONITOR · VERIFY · PROTECT</small></footer>
+        </div>
+      </div>
     </main>
   );
 }
