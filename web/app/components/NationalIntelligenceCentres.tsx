@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Activity, AlertTriangle, Bell, Building2, CheckCircle2, Download, Eye, Factory, FileText, GitBranch, HeartPulse, Landmark, RadioTower, Shield, Truck, Zap } from "lucide-react";
 
 type Item = {
@@ -31,6 +31,7 @@ export default function NationalIntelligenceCentres({ items, language }: { items
   const vulnerabilities = items.filter(item => item.category === "Known exploited vulnerability");
   const counts = SECTORS.map(sector => ({ ...sector, count: verified.filter(item => sector.match.test(item.title + " " + item.summary)).length }));
   const [reportState, setReportState] = useState("");
+  useEffect(() => { try { const saved = window.localStorage.getItem("cw-sector-alerts"); if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) setSelectedSectors(parsed.filter(value => SECTORS.some(sector => sector.name === value))); } } catch { /* Keep safe defaults if local preferences are unavailable. */ } }, []);
   function toggleSector(name: string) {
     setSelectedSectors(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name]);
   }
