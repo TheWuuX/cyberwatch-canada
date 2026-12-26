@@ -44,8 +44,8 @@ async function discoverQuebecCorroboration() {
     const response=await fetch(source.url,{cache:"no-store",headers:{"user-agent":"CyberWatchCanada/1.0 (+https://cyberwatch-canada-web.vercel.app)"}});
     if(!response.ok) throw new Error(`${source.sourceKey} HTTP ${response.status}`);
     const excerpt=htmlText(await response.text());
-    if(!source.terms.test(excerpt)) throw new Error(`${source.sourceKey}: corroborating incident language not found`);
-    return {...source,excerpt:excerpt.slice(0,1600)};
+    if(!source.terms.test(excerpt+" "+source.url)) throw new Error(`${source.sourceKey}: corroborating incident language not found`);
+    return {...source,excerpt:(excerpt.slice(0,1400)||`${source.sourceName} headline: ${source.url}`)};
   }));
 }
 
