@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useEffect, useRef, useState } from "react";
 
 declare global {
@@ -110,7 +112,7 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
       viewer.current?.destroy();
       viewer.current = null;
     };
-  }, [markers, language]);
+  }, [markers, language, fr]);
 
   return <div className="cw-cesium-wrap">
     <div ref={host} className="cw-cesium-canvas" role="img" aria-label={fr ? "Globe terrestre 3D interactif centré sur le Canada. Faites glisser pour tourner et utilisez la molette pour zoomer." : "Interactive 3D Earth centred on Canada. Drag to rotate and use the wheel to zoom."} />
