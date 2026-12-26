@@ -30,6 +30,43 @@ function link(block: string) {
 }
 
 
+const ALBERTA_BREACH_DECISIONS = "https://oipc.ab.ca/decisions/breach-notification-decisions/";
+const CYBER_TERMS = /cyber.?attack|cyber.?security incident|ransomware|credential stuffing|phishing|unauthori[sz]ed access|compromis(?:e|ed|ing)|malware|data exfiltration|hacked|network breach|security incident/i;
+
+function htmlText(value: string) {
+  return xmlText(value.replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&#8217;/g, "'")
+    .replace(/&#8211;/g, "-").replace(/&#8220;|&#8221;/g, '"')
+    .replace(/\\s+/g, " ").trim());
+}
+
+async function discoverAlbertaBreachDecisions() {
+  const response = await fetch(ALBERTA_BREACH_DECISIONS, {
+    cache: "no-store", headers: { "user-agent": "CyberWatchCanada/1.0 (+https://cyberwatch-canada-web.vercel.app)" }
+  });
+  if (!response.ok) throw new Error(`Alberta OIPC HTTP ${response.status}`);
+  const html = await response.text();
+  const found: Array<{ key: string; organization: string; title: string; summary: string; url: string; incidentType: string }> = [];
+  for (const rowMatch of html.matchAll(/<tr\\b[^>]*>([\\s\\S]*?)<\\/tr>/gi)) {
+    const row = rowMatch[1];
+    const cells = [...row.matchAll(/<td\\b[^>]*>([\\s\\S]*?)<\\/td>/gi)].map((m) => m[1]);
+    if (cells.length < 3) continue;
+    const decisionId = htmlText(cells[0]);
+    const organization = htmlText(cells[1]);
+    const summary = htmlText(cells[2]);
+    if (!decisionId || !organization || !summary || !CYBER_TERMS.test(summary)) continue;
+    const href = row.match(/<a\\b[^>]*href=["']([^"']+)["']/i)?.[1];
+    const url = href ? new URL(href, ALBERTA_BREACH_DECISIONS).toString() : ALBERTA_BREACH_DECISIONS;
+    const incidentType = /ransomware|encrypt/i.test(summary) ? "ransomware"
+      : /phishing/i.test(summary) ? "phishing"
+      : /credential stuffing/i.test(summary) ? "credential-stuffing" : "data-breach";
+    found.push({ key: `alberta-oipc:${decisionId}`, organization, title: `${organization} — ${decisionId}`,
+      summary, url, incidentType });
+  }
+  return found;
+}
+
 async function loadSources() {
   const outcomes = await Promise.allSettled([
     (async () => {
@@ -142,6 +179,37 @@ export async function GET(request: NextRequest) {
 
   try {
     const sources = await loadSources();
+    // Alberta OIPC decisions are official discovery evidence. Keep each result pending:
+    // one regulator publication alone is not sufficient for automatic publication or map placement.
+    try {
+      const discoveries = await discoverAlbertaBreachDecisions();
+      for (const item of discoveries) {
+        const candidate = await sql`INSERT INTO incident_candidates
+          (canonical_key,organization_name,incident_title,incident_summary,incident_type,status,confidence_score)
+          VALUES (${item.key},${item.organization},${item.title},${item.summary},${item.incidentType},'pending',35)
+          ON CONFLICT (canonical_key) DO UPDATE SET
+            organization_name=EXCLUDED.organization_name,incident_title=EXCLUDED.incident_title,
+            incident_summary=EXCLUDED.incident_summary,incident_type=EXCLUDED.incident_type,
+            updated_at=NOW()
+          RETURNING id`;
+        await sql`INSERT INTO incident_evidence
+          (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,independent_of_primary)
+          VALUES (${candidate[0].id},'oipc-alberta','Office of the Information and Privacy Commissioner of Alberta',
+            ${item.url},'privacy_regulator','incident_confirmation',${item.summary},TRUE)
+          ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,retrieved_at=NOW()`;
+      }
+      await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
+        VALUES ('oipc-alberta','Office of the Information and Privacy Commissioner of Alberta','online',NOW(),NOW(),${discoveries.length},NULL)
+        ON CONFLICT (source_key) DO UPDATE SET status='online',last_checked_at=NOW(),last_success_at=NOW(),
+        records_seen=EXCLUDED.records_seen,error_message=NULL`;
+      details["oipc-alberta"] = `${discoveries.length} pending cyber-incident candidates discovered`;
+    } catch (discoveryError) {
+      errors++;
+      details["oipc-alberta"] = String(discoveryError).slice(0,500);
+      await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,error_message)
+        VALUES ('oipc-alberta','Office of the Information and Privacy Commissioner of Alberta','unavailable',NOW(),${details["oipc-alberta"]})
+        ON CONFLICT (source_key) DO UPDATE SET status='unavailable',last_checked_at=NOW(),error_message=EXCLUDED.error_message`;
+    }
     for (const source of sources) {
       if (source.result.status === "rejected") {
         errors++;
