@@ -49,7 +49,12 @@ async function discoverQuebecCorroboration() {
   }));
 }
 
-const QUEBEC_OFFICIAL_DISCLOSURES = [
+type OfficialPrimaryDisclosure = {
+  key:string; sourceKey:string; sourceName:string; organization:string; title:string; url:string;
+  incidentDate:string|null; reportedAt:string|null; sourceType:"affected_organization"|"privacy_regulator";
+  incidentType:string; terms:RegExp; fetch?:boolean; summary?:string;
+};
+const OFFICIAL_PRIMARY_DISCLOSURES: OfficialPrimaryDisclosure[] = [
   {
     key: "quebec-ccq-2026",
     sourceKey: "ccq-official",
@@ -57,7 +62,7 @@ const QUEBEC_OFFICIAL_DISCLOSURES = [
     organization: "Commission de la construction du Québec",
     title: "CCQ computer security incident — August 2026",
     url: "https://www.ccq.org/fr-CA/Incident/Incident-de-cybersecurite-aout-2026",
-    incidentDate: "2026-08-24",
+    incidentDate: "2026-08-24", reportedAt: null, sourceType: "affected_organization", incidentType: "data-breach",
     terms: /cyberattaque|cyber.?attack|vol(?:é|és|ées) des renseignements|data theft|personal information.*stolen/i
   },
   {
@@ -67,13 +72,30 @@ const QUEBEC_OFFICIAL_DISCLOSURES = [
     organization: "Énergir",
     title: "Énergir customer portal cyber security incident — December 2026",
     url: "https://energir.com/en/cyber-security-incident",
-    incidentDate: "2026-12-03",
+    incidentDate: "2026-12-03", reportedAt: "2026-12-17", sourceType: "affected_organization", incidentType: "data-breach",
     terms: /cyber security incident|unauthorized access to customer accounts/i
+  },
+  {
+    key: "ontario-kingston-police-2026", sourceKey: "ipc-ontario", sourceName: "Information and Privacy Commissioner of Ontario",
+    organization: "Kingston Police", title: "Kingston Police ransomware cyberattack — Ontario IPC investigation report",
+    url: "https://www.ipc.on.ca/en/cases-of-note/kingston-police-service-board-cyberattack",
+    incidentDate: null, reportedAt: "2026-12-04", sourceType: "privacy_regulator", incidentType: "ransomware",
+    fetch: false, terms: /ransomware|cyber.?attack/i,
+    summary: "The Ontario Privacy Commissioner reports that a threat actor accessed Kingston Police's network through an employee VPN account, encrypted systems and exfiltrated police records. Kingston Police estimated that up to 380,000 people may have been affected."
+  },
+  {
+    key: "ontario-orangeville-2026", sourceKey: "ipc-ontario", sourceName: "Information and Privacy Commissioner of Ontario",
+    organization: "Town of Orangeville", title: "Town of Orangeville network intrusion and data exfiltration — Ontario IPC letter",
+    url: "https://www.ipc.on.ca/en/media/6862/download?attachment=",
+    incidentDate: "2025-04-23", reportedAt: "2026-11-16", sourceType: "privacy_regulator", incidentType: "cyber-incident",
+    fetch: false, terms: /cybersecurity incident|network|exfiltration/i,
+    summary: "An Ontario IPC letter dated November 16, 2026 says the Town reported the breach on April 23, 2025. The incident involved unauthorized access to the Town's network, encryption of core servers and exfiltration of approximately 365 GB of data affecting about 1,193 individuals."
   }
 ];
 
 async function discoverQuebecOfficialDisclosures() {
-  const results = await Promise.allSettled(QUEBEC_OFFICIAL_DISCLOSURES.map(async (source) => {
+  const results = await Promise.allSettled(OFFICIAL_PRIMARY_DISCLOSURES.map(async (source) => {
+    if (source.fetch === false) return { ...source, summary: source.summary ?? "" };
     const response = await fetch(source.url, {
       cache: "no-store",
       headers: { "user-agent": "CyberWatchCanada/1.0 (+https://cyber-watch-canada.vercel.app)" }
@@ -399,8 +421,8 @@ export async function GET(request: NextRequest) {
     // Official Quebec disclosures are ingested as primary evidence only. They remain pending:
     // no independent corroboration or independently supported map coordinates are inferred here.
     const quebecResults = await discoverQuebecOfficialDisclosures();
-    for (let i = 0; i < QUEBEC_OFFICIAL_DISCLOSURES.length; i++) {
-      const source = QUEBEC_OFFICIAL_DISCLOSURES[i];
+    for (let i = 0; i < OFFICIAL_PRIMARY_DISCLOSURES.length; i++) {
+      const source = OFFICIAL_PRIMARY_DISCLOSURES[i];
       const outcome = quebecResults[i];
       if (outcome.status === "rejected") {
         errors++;
@@ -412,21 +434,21 @@ export async function GET(request: NextRequest) {
       }
       const item = outcome.value;
       const candidate = await sql`INSERT INTO incident_candidates
-        (canonical_key,organization_name,incident_title,incident_summary,incident_type,incident_date,status,confidence_score)
-        VALUES (${item.key},${item.organization},${item.title},${item.summary},'data-breach',${item.incidentDate}::date,'pending',45)
+        (canonical_key,organization_name,incident_title,incident_summary,incident_type,incident_date,reported_at,status,confidence_score)
+        VALUES (${item.key},${item.organization},${item.title},${item.summary},${item.incidentType},${item.incidentDate}::date,${item.reportedAt}::timestamptz,'pending',75)
         ON CONFLICT (canonical_key) DO UPDATE SET
           organization_name=EXCLUDED.organization_name,incident_title=EXCLUDED.incident_title,
-          incident_summary=EXCLUDED.incident_summary,location_name=NULL,location_precision=NULL,latitude=NULL,longitude=NULL,location_evidence_url=NULL,updated_at=NOW()
+          incident_summary=EXCLUDED.incident_summary,incident_date=EXCLUDED.incident_date,reported_at=EXCLUDED.reported_at,incident_type=EXCLUDED.incident_type,location_name=NULL,location_precision=NULL,latitude=NULL,longitude=NULL,location_evidence_url=NULL,updated_at=NOW()
         RETURNING id`;
       await sql`INSERT INTO incident_evidence
         (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,independent_of_primary)
-        VALUES (${candidate[0].id},${item.sourceKey},${item.sourceName},${item.url},'affected_organization',
+        VALUES (${candidate[0].id},${item.sourceKey},${item.sourceName},${item.url},${item.sourceType},
           'incident_confirmation',${item.summary.slice(0,1200)},FALSE)
         ON CONFLICT (candidate_id,source_url) DO UPDATE SET excerpt=EXCLUDED.excerpt,retrieved_at=NOW()`;
       await sql`INSERT INTO source_health (source_key,source_name,status,last_checked_at,last_success_at,records_seen,error_message)
         VALUES (${item.sourceKey},${item.sourceName},'online',NOW(),NOW(),1,NULL)
         ON CONFLICT (source_key) DO UPDATE SET status='online',last_checked_at=NOW(),last_success_at=NOW(),records_seen=1,error_message=NULL`;
-      details[item.sourceKey] = "1 official Quebec incident disclosure indexed as pending primary evidence";
+      details[item.sourceKey] = `${item.sourceName} official disclosure indexed`;
     }
 
 
