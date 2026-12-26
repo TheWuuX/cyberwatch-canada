@@ -39,40 +39,6 @@ function entryUrl(block: string) {
   return decodeXml(preferred?.[1].match(/href=["']([^"']+)["']/i)?.[1] ?? "");
 }
 
-const CANADIAN_CITIES: Record<string, { name: string; latitude: number; longitude: number }> = {
-  montreal: { name: "Montréal, QC", latitude: 45.5019, longitude: -73.5674 },
-  montréal: { name: "Montréal, QC", latitude: 45.5019, longitude: -73.5674 },
-  "quebec city": { name: "Québec, QC", latitude: 46.8139, longitude: -71.2080 },
-  québec: { name: "Québec, QC", latitude: 46.8139, longitude: -71.2080 },
-  toronto: { name: "Toronto, ON", latitude: 43.6532, longitude: -79.3832 },
-  ottawa: { name: "Ottawa, ON", latitude: 45.4215, longitude: -75.6972 },
-  vancouver: { name: "Vancouver, BC", latitude: 49.2827, longitude: -123.1207 },
-  victoria: { name: "Victoria, BC", latitude: 48.4284, longitude: -123.3656 },
-  calgary: { name: "Calgary, AB", latitude: 51.0447, longitude: -114.0719 },
-  edmonton: { name: "Edmonton, AB", latitude: 53.5461, longitude: -113.4938 },
-  winnipeg: { name: "Winnipeg, MB", latitude: 49.8951, longitude: -97.1384 },
-  halifax: { name: "Halifax, NS", latitude: 44.6488, longitude: -63.5752 },
-  saskatoon: { name: "Saskatoon, SK", latitude: 52.1332, longitude: -106.6700 },
-  regina: { name: "Regina, SK", latitude: 50.4452, longitude: -104.6189 },
-  "st. john's": { name: "St. John's, NL", latitude: 47.5615, longitude: -52.7126 },
-  fredericton: { name: "Fredericton, NB", latitude: 45.9636, longitude: -66.6431 },
-  charlottetown: { name: "Charlottetown, PE", latitude: 46.2382, longitude: -63.1311 },
-  whitehorse: { name: "Whitehorse, YT", latitude: 60.7212, longitude: -135.0568 },
-  yellowknife: { name: "Yellowknife, NT", latitude: 62.4540, longitude: -114.3718 },
-  iqaluit: { name: "Iqaluit, NU", latitude: 63.7467, longitude: -68.5170 }
-};
-
-function verifiedMapLocation(title: string) {
-  // A pin requires an incident-specific official alert and an explicit city in its title.
-  if (!/\b(incident|breach|compromise|compromised|cyberattack|cyber attack|ransomware|intrusion)\b/i.test(title)) return {};
-  const normalized = title.toLocaleLowerCase();
-  for (const [city, point] of Object.entries(CANADIAN_CITIES)) {
-    if ([`in ${city}`, `at ${city}`, `near ${city}`, `dans ${city}`, `à ${city}`, `près de ${city}`].some((phrase) => normalized.includes(phrase))) {
-      return { location: point.name, latitude: point.latitude, longitude: point.longitude };
-    }
-  }
-  return {};
-}
 
 async function getCccs(language: "en" | "fr"): Promise<FeedItem[]> {
   const response = await fetch(`${CCCS_FEED}&lang=${language}`, {
@@ -94,7 +60,6 @@ async function getCccs(language: "en" | "fr"): Promise<FeedItem[]> {
       verification: "official-source",
       source: "Canadian Centre for Cyber Security",
       region: "Canada",
-      ...verifiedMapLocation(tag(block, "title"))
     };
   }).filter((item) => item.title && item.url);
 }
