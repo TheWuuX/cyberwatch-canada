@@ -91,6 +91,9 @@ export async function GET(request: NextRequest) {
     try {
       const sql = neon(process.env.DATABASE_URL);
       await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT CHECK (location_role IN ('victim_target'))`;
+      await sql`ALTER TABLE incident_evidence ADD COLUMN IF NOT EXISTS owner_group TEXT`;
+      await sql`ALTER TABLE incident_source_registry ADD COLUMN IF NOT EXISTS owner_group TEXT`;
+
       const rows = await sql`SELECT external_id AS id,title,summary,source_url AS url,
         source_published_at AS "publishedAt",category,verification,source_name AS source,region,location,latitude,longitude
         FROM threat_records ORDER BY source_published_at DESC NULLS LAST LIMIT 500`;
@@ -112,9 +115,10 @@ export async function GET(request: NextRequest) {
           AND c.location_name IS NOT NULL
           AND EXISTS (SELECT 1 FROM incident_evidence e
             WHERE e.candidate_id=c.id AND e.evidence_kind='location_confirmation')
-          AND (SELECT COUNT(DISTINCT e.source_key) FROM incident_evidence e
+          AND (SELECT COUNT(DISTINCT COALESCE(e.owner_group,r.owner_group)) FROM incident_evidence e
+            LEFT JOIN incident_source_registry r ON r.source_key=e.source_key
             WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE
-              AND e.evidence_kind='incident_confirmation') >= 2
+              AND e.evidence_kind='incident_confirmation' AND COALESCE(e.owner_group,r.owner_group) IS NOT NULL) >= 2
         ORDER BY c.incident_date DESC LIMIT 300`;
       const combinedItems = [...verifiedIncidents, ...rows];
       const health = await sql`SELECT source_key,status,last_checked_at FROM source_health`;
