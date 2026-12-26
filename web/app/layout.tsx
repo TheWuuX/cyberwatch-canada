@@ -1,15 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-
-export const metadata: Metadata = {
-  title: "CyberWatch Canada | Canadian Cyber Threat Monitor",
-  description: "A public Canadian cyber threat awareness dashboard."
-};
-
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="en-CA">
-      <body>{children}</body>
-    </html>
-  );
-}
+import "./earth.css";
+export const metadata:Metadata={title:"Canada Earth Observatory | A Living View of Canada",description:"Explore weather, Earth systems, wildfires, oceans and climate across Canada's provinces and territories through transparent public data."};
+export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en-CA"><body>{children}</body></html>}
