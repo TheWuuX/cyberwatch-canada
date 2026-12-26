@@ -1,162 +1,109 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { Activity, Building2, CheckCircle2, CircleAlert, Factory, HeartPulse, Landmark, RadioTower, Shield, Truck, Zap } from "lucide-react";
 
 type MapItem = {
   id: string; title: string; summary: string; url: string; source: string;
-  category: string; region: string; publishedAt: string | null; verification?: string; locationRole?: string | null; locationEvidenceUrl?: string | null;
+  category: string; region: string; publishedAt: string | null; verification?: string;
+  locationRole?: string | null; locationEvidenceUrl?: string | null;
   latitude?: number | null; longitude?: number | null; location?: string | null;
 };
 
-type GlobeControls = {
-  autoRotate: boolean;
-  autoRotateSpeed: number;
-  enableDamping: boolean;
-  dampingFactor: number;
-  minDistance: number;
-  maxDistance: number;
-};
+type Layer = "risk" | "infrastructure" | "incidents";
 
-type GlobeApi = {
-  globeImageUrl: (url: string) => GlobeApi;
-  backgroundImageUrl: (url: string) => GlobeApi;
-  backgroundColor: (color: string) => GlobeApi;
-  showAtmosphere: (enabled: boolean) => GlobeApi;
-  atmosphereColor: (color: string) => GlobeApi;
-  atmosphereAltitude: (altitude: number) => GlobeApi;
-  width: (width: number) => GlobeApi;
-  height: (height: number) => GlobeApi;
-  pointsData: (items: MapItem[]) => GlobeApi;
-  pointLat: (accessor: (item: MapItem) => number) => GlobeApi;
-  pointLng: (accessor: (item: MapItem) => number) => GlobeApi;
-  pointColor: (accessor: (item: MapItem) => string) => GlobeApi;
-  pointAltitude: (altitude: number) => GlobeApi;
-  pointRadius: (radius: number) => GlobeApi;
-  pointLabel: (accessor: (item: MapItem) => string) => GlobeApi;
-  onPointClick: (handler: (item: MapItem) => void) => GlobeApi;
-  pointOfView: (view: { lat: number; lng: number; altitude: number }, transitionDuration?: number) => GlobeApi;
-  controls: () => GlobeControls | null;
-  _destructor?: () => void;
-};
+const PROVINCES = [
+  { code: "YT", name: "Yukon", col: 1, row: 1 },
+  { code: "NT", name: "Northwest Territories", col: 2, row: 1 },
+  { code: "NU", name: "Nunavut", col: 4, row: 1 },
+  { code: "BC", name: "British Columbia", col: 1, row: 2 },
+  { code: "AB", name: "Alberta", col: 2, row: 2 },
+  { code: "SK", name: "Saskatchewan", col: 3, row: 2 },
+  { code: "MB", name: "Manitoba", col: 4, row: 2 },
+  { code: "ON", name: "Ontario", col: 5, row: 2 },
+  { code: "QC", name: "Quebec", col: 6, row: 2 },
+  { code: "NL", name: "Newfoundland & Labrador", col: 8, row: 2 },
+  { code: "NB", name: "New Brunswick", col: 7, row: 3 },
+  { code: "PE", name: "Prince Edward Island", col: 8, row: 3 },
+  { code: "NS", name: "Nova Scotia", col: 7, row: 4 },
+];
 
-declare global { interface Window { Globe?: (element: HTMLElement) => GlobeApi } }
-
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char
-);
+const SECTORS = [
+  { name: "Energy & utilities", Icon: Zap, detail: "Power generation, electricity transmission, natural gas and water utilities." },
+  { name: "Healthcare", Icon: HeartPulse, detail: "Hospitals, health networks, laboratories and health information services." },
+  { name: "Telecommunications", Icon: RadioTower, detail: "Telecom carriers, internet connectivity and communications infrastructure." },
+  { name: "Government", Icon: Landmark, detail: "Federal, provincial, territorial, municipal and public services." },
+  { name: "Transportation", Icon: Truck, detail: "Airports, ports, rail, transit and logistics networks." },
+  { name: "Finance", Icon: Building2, detail: "Banks, insurers, payment networks and financial market services." },
+  { name: "Industrial systems", Icon: Factory, detail: "Manufacturing, industrial control and operational technology." },
+  { name: "Education & research", Icon: Shield, detail: "Schools, universities, research networks and digital learning services." },
+];
 
 export default function ThreatMap({ items, language }: { items: MapItem[]; language: "en" | "fr" }) {
-  const globeElement = useRef<HTMLDivElement>(null);
-  const globeRef = useRef<GlobeApi | null>(null);
-  const [globeReady, setGlobeReady] = useState(false);
-  const [globeError, setGlobeError] = useState(false);
-  const mappedItems = useMemo(() => {
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-    return items.filter((item) => {
-      const incidentDate = item.publishedAt ? new Date(item.publishedAt) : null;
-      return (item.verification === "confirmed-incident" || item.verification === "corroborated-incident") &&
-    (item.locationRole === "victim" || item.locationRole === "target" || item.locationRole === "victim_target") &&
+  const [layer, setLayer] = useState<Layer>("risk");
+  const [province, setProvince] = useState("CA");
+  const verified = useMemo(() => items.filter(item => item.category === "Canadian incident" &&
+    (item.verification === "confirmed-incident" || item.verification === "corroborated-incident")), [items]);
+  const kev = useMemo(() => items.filter(item => item.category === "Known exploited vulnerability"), [items]);
+  const provinceName = province === "CA" ? (language === "fr" ? "Canada" : "Canada") : PROVINCES.find(p => p.code === province)?.name ?? province;
+  const riskSignals = [
+    { label: language === "fr" ? "Incidents canadiens vérifiés" : "Verified Canadian incidents", value: String(verified.length), note: language === "fr" ? "Confirmés ou corroborés" : "Confirmed or independently corroborated" },
+    { label: language === "fr" ? "Vulnérabilités exploitées" : "Known exploited vulnerabilities", value: kev.length.toLocaleString(), note: language === "fr" ? "Catalogue CISA mondial · non attribué au Canada" : "Global CISA catalogue · not attributed to Canada" },
+    { label: language === "fr" ? "Secteurs surveillés" : "Critical sectors monitored", value: "8", note: language === "fr" ? "Portée de surveillance, pas inventaire d’actifs" : "Monitoring scope, not an asset inventory" },
+  ];
+  const locationCount = verified.filter(item => (item.locationRole === "victim" || item.locationRole === "target" || item.locationRole === "victim_target") &&
     typeof item.locationEvidenceUrl === "string" && /^https?:\/\//i.test(item.locationEvidenceUrl) &&
-    incidentDate !== null && Number.isFinite(incidentDate.getTime()) && incidentDate >= sixMonthsAgo &&
     typeof item.latitude === "number" && Number.isFinite(item.latitude) &&
-    typeof item.longitude === "number" && Number.isFinite(item.longitude) &&
-    item.latitude >= -90 && item.latitude <= 90 &&
-    item.longitude >= -180 && item.longitude <= 180;
-    });
-  }, [items]);
+    typeof item.longitude === "number" && Number.isFinite(item.longitude)).length;
 
-  useEffect(() => {
-    let cancelled = false;
-    let resizeObserver: ResizeObserver | undefined;
-    let script: HTMLScriptElement | null = null;
-    const resize = () => {
-      try {
-        if (globeElement.current && globeRef.current) {
-          globeRef.current.width(globeElement.current.clientWidth).height(globeElement.current.clientHeight);
-        }
-      } catch {
-        setGlobeError(true);
-      }
-    };
-
-    const initialize = () => {
-      if (cancelled || !globeElement.current || !window.Globe || globeRef.current) return;
-      try {
-        const element = globeElement.current;
-        const globe = window.Globe(element)
-          .globeImageUrl("https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg")
-          .backgroundImageUrl("https://cdn.jsdelivr.net/npm/three-globe/example/img/night-sky.png")
-          .backgroundColor("#080d13")
-          .showAtmosphere(true).atmosphereColor("#78e0c1").atmosphereAltitude(0.18)
-          .width(element.clientWidth).height(element.clientHeight)
-          .pointsData(mappedItems)
-          .pointLat((item: MapItem) => item.latitude ?? 0)
-          .pointLng((item: MapItem) => item.longitude ?? 0)
-          .pointColor(() => "#78e0c1").pointAltitude(0.025).pointRadius(0.28)
-          .pointLabel((item: MapItem) => `<div style="color:#edf3f8"><strong>${escapeHtml(item.title)}</strong><br/>${escapeHtml(item.location ?? item.region)}<br/><small>${item.locationRole === "target" ? "Target location" : "Victim location"} · ${escapeHtml(item.source)}</small></div>`)
-          .pointOfView({ lat: 56, lng: -96, altitude: 1.75 }, 0)
-          .onPointClick((item: MapItem) => {
-            if (item.url && /^https?:\/\//i.test(item.url)) window.open(item.url, "_blank", "noopener,noreferrer");
-          });
-        const controls = typeof globe.controls === "function" ? globe.controls() : null;
-        if (controls) {
-          controls.autoRotate = true;
-          controls.autoRotateSpeed = 0.35;
-          controls.enableDamping = true;
-          controls.dampingFactor = 0.08;
-          controls.minDistance = 120;
-          controls.maxDistance = 500;
-        }
-        globeRef.current = globe;
-        if (typeof ResizeObserver !== "undefined") {
-          resizeObserver = new ResizeObserver(resize);
-          resizeObserver.observe(element);
-        } else {
-          window.addEventListener("resize", resize);
-        }
-        setGlobeReady(true);
-      } catch {
-        setGlobeError(true);
-      }
-    };
-
-    if (window.Globe) initialize();
-    else {
-      const existing = document.querySelector<HTMLScriptElement>('script[data-globe="true"]');
-      if (existing) {
-        existing.addEventListener("load", initialize, { once: true });
-        existing.addEventListener("error", () => setGlobeError(true), { once: true });
-      } else {
-        script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/globe.gl";
-        script.async = true;
-        script.dataset.globe = "true";
-        script.onload = initialize;
-        script.onerror = () => setGlobeError(true);
-        document.body.appendChild(script);
-      }
-    }
-    return () => {
-      cancelled = true;
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", resize);
-      try { globeRef.current?._destructor?.(); } catch { /* Keep page navigation safe if WebGL cleanup fails. */ }
-      globeRef.current = null;
-      if (script) script.onload = null;
-    };
-  }, [mappedItems]);
+  const labels = language === "fr"
+    ? { risk: "Signaux de risque", infrastructure: "Infrastructures essentielles", incidents: "Incidents vérifiés", national: "Aperçu national", select: "Sélectionnez une province ou un territoire", notRated: "Évaluation régionale indisponible", notRatedText: "Les sources actuelles ne fournissent pas encore de données géographiques suffisantes pour attribuer un niveau de risque à cette région.", noAssets: "Inventaire public non connecté", noAssetsText: "Les secteurs ci-dessous représentent la portée de surveillance. Aucun emplacement d’actif n’est tracé sans source publique vérifiable.", incidentsTitle: "Incidents canadiens vérifiés", incidentsText: "Incidents confirmés ou corroborés dans les sources publiques. Les lieux ne sont affichés que si une preuve de localisation de la victime ou de la cible est disponible.", mapNote: "Carte schématique de couverture provinciale · les sélections ne représentent pas des scores de risque.", nationalScope: "Couverture nationale", evidence: "Exigences de preuve", riskMethod: "Aucun score de risque n’est calculé sans données régionales comparables et méthode publiée." }
+    : { risk: "Risk signals", infrastructure: "Critical infrastructure", incidents: "Verified incidents", national: "National overview", select: "Select a province or territory", notRated: "Regional assessment unavailable", notRatedText: "Current sources do not yet provide enough geographic evidence to assign a risk level to this region.", noAssets: "Public asset inventory not connected", noAssetsText: "The sectors below define monitoring scope. No asset locations are plotted without verifiable public sources.", incidentsTitle: "Verified Canadian incidents", incidentsText: "Incidents confirmed or corroborated in public sources. Locations appear only when victim or target location evidence is available.", mapNote: "Schematic provincial coverage map · selections do not represent risk scores.", nationalScope: "National coverage", evidence: "Evidence standards", riskMethod: "No risk score is calculated without comparable regional data and a published methodology."};
 
   return (
-    <div className="globe-frame">
-      <div ref={globeElement} className="threat-globe" role="img" aria-label={language === "fr" ? "Globe interactif montrant uniquement les lieux des victimes vérifiés indépendamment, sans siège social ni origine de l’attaque" : "Interactive globe showing independently verified victim locations only; no headquarters or attacker-origin markers"} />
-      {globeReady && mappedItems.length === 0 && (
-        <div className="globe-empty">{language === "fr" ? "Aucun lieu de victime corroboré des six derniers mois à afficher." : "No corroborated victim locations from the past six months to plot yet."}</div>
-      )}
-      {globeError && <div className="globe-empty">{language === "fr" ? "Le globe interactif est temporairement indisponible." : "The interactive globe is temporarily unavailable."}</div>}
-      <div className="globe-legend">
-        <span><i className="map-dot" /> {mappedItems.length} {language === "fr" ? "lieux des victimes uniquement" : "victim locations"}</span>
-        <span>{language === "fr" ? "Les marqueurs indiquent uniquement les lieux des victimes, jamais l’origine de l’attaque · Faites glisser pour tourner" : "Pins show verified victim locations only · Drag to rotate"}</span>
+    <div className="cw-canada-map">
+      <div className="cw-map-toolbar" role="tablist" aria-label="Map layers">
+        {([
+          ["risk", Activity, labels.risk],
+          ["infrastructure", Building2, labels.infrastructure],
+          ["incidents", CheckCircle2, labels.incidents],
+        ] as const).map(([key, Icon, title]) => (
+          <button key={key} role="tab" aria-selected={layer === key} className={layer === key ? "active" : ""} onClick={() => setLayer(key)}>
+            <Icon size={15}/>{title}
+          </button>
+        ))}
+      </div>
+      <div className="cw-canada-map-layout">
+        <section className="cw-province-map" aria-label={labels.select}>
+          <div className="cw-province-map-head"><span>{labels.national}</span><small>{labels.select}</small></div>
+          <div className="cw-province-grid">
+            {PROVINCES.map(item => (
+              <button key={item.code} style={{ gridColumn: item.col, gridRow: item.row }} className={province === item.code ? "selected" : ""} onClick={() => setProvince(item.code)} aria-pressed={province === item.code} title={item.name}>
+                <strong>{item.code}</strong><small>{item.name}</small>
+              </button>
+            ))}
+          </div>
+          <div className="cw-map-province-foot"><span><i/> {provinceName}</span><button onClick={() => setProvince("CA")}>{language === "fr" ? "Vue nationale" : "National view"}</button></div>
+          <p className="cw-map-disclaimer">{labels.mapNote}</p>
+        </section>
+        <section className="cw-map-detail" aria-live="polite">
+          <div className="cw-map-detail-head"><div><span className="cw-kicker">{province === "CA" ? labels.nationalScope : labels.select}</span><h3>{provinceName}</h3></div><span className="cw-data-status"><i/> {language === "fr" ? "Données publiques" : "Public data"}</span></div>
+          {layer === "risk" && <>
+            <p className="cw-map-detail-intro">{labels.notRatedText}</p>
+            <div className="cw-risk-indicators">{riskSignals.map(signal => <article key={signal.label}><span>{signal.label}</span><strong>{signal.value}</strong><small>{signal.note}</small></article>)}</div>
+            <div className="cw-map-method"><CircleAlert size={17}/><span>{labels.riskMethod}</span></div>
+          </>}
+          {layer === "infrastructure" && <>
+            <p className="cw-map-detail-intro">{labels.noAssetsText}</p>
+            <div className="cw-infrastructure-grid">{SECTORS.map(({name,Icon,detail}) => <article key={name}><Icon size={17}/><div><strong>{name}</strong><small>{detail}</small></div><span>MONITORED</span></article>)}</div>
+            <div className="cw-map-method"><Shield size={17}/><span>{labels.evidence}: public source, asset identity, geographic location and last-verified date.</span></div>
+          </>}
+          {layer === "incidents" && <>
+            <p className="cw-map-detail-intro">{labels.incidentsText}</p>
+            <div className="cw-risk-indicators"><article><span>{labels.incidentsTitle}</span><strong>{verified.length}</strong><small>{language === "fr" ? "Dans le fil vérifié actuel" : "In the current verified feed"}</small></article><article><span>{language === "fr" ? "Lieux géographiques admissibles" : "Eligible mapped locations"}</span><strong>{locationCount}</strong><small>{language === "fr" ? "Victime/cible + coordonnées + URL de preuve" : "Victim/target + coordinates + evidence URL"}</small></article></div>
+            {verified.length > 0 && <div className="cw-map-incident-list">{verified.slice(0,5).map(item => <a key={item.id} href={item.url} target="_blank" rel="noreferrer"><span>{item.title}</span><small>{item.source}</small></a>)}</div>}
+          </>}
+        </section>
       </div>
     </div>
   );
