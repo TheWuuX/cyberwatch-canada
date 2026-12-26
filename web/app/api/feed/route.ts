@@ -108,22 +108,19 @@ export async function GET(request: NextRequest) {
           ORDER BY e.published_at DESC NULLS LAST LIMIT 1
         ), c.location_evidence_url) AS url,
         COALESCE(c.incident_date,c.reported_at) AS "publishedAt", 'Canadian incident' AS category,
-        'corroborated-incident' AS verification, 'Independent corroborating sources' AS source,
+        CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type='affected_organization' AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN 'confirmed-incident' ELSE 'corroborated-incident' END AS verification,\n        CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type='affected_organization' AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN 'Affected organization disclosure' ELSE 'Independent corroborating sources' END AS source,
         'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.latitude, c.longitude
         FROM incident_candidates c
         WHERE c.status='verified'
           AND COALESCE(c.incident_date,c.reported_at) >= NOW() - INTERVAL '6 months'
-          AND (SELECT COUNT(DISTINCT COALESCE(e.owner_group,r.owner_group)) FROM incident_evidence e
-            LEFT JOIN incident_source_registry r ON r.source_key=e.source_key
-            WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE
-              AND e.evidence_kind='incident_confirmation' AND COALESCE(e.owner_group,r.owner_group) IS NOT NULL) >= 2
+          AND (EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id\n              AND p.source_type='affected_organization' AND p.evidence_kind='incident_confirmation'\n              AND p.independent_of_primary=FALSE)\n            OR (SELECT COUNT(DISTINCT COALESCE(e.owner_group,r.owner_group)) FROM incident_evidence e\n              LEFT JOIN incident_source_registry r ON r.source_key=e.source_key\n              WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE\n                AND e.evidence_kind='incident_confirmation' AND COALESCE(e.owner_group,r.owner_group) IS NOT NULL) >= 2)
         ORDER BY c.incident_date DESC LIMIT 300`;
       const combinedItems = [...verifiedIncidents, ...rows];
       const health = await sql`SELECT source_key,status,last_checked_at FROM source_health`;
       const sourceHealth = Object.fromEntries(health.map((row) => [row.source_key, row.status]));
       return NextResponse.json({
         status: health.length > 0 && Object.values(sourceHealth).every((v) => v === "online") ? "live" : "partial",
-        language, publicationPolicy: "Only records directly published in configured authoritative feeds are returned.",
+        language, publicationPolicy: "Incidents are published after explicit affected-organization confirmation or two independent publisher ownership groups corroborate the same Canadian organization. Unverified claims remain pending; advisories and vulnerabilities are separate record types.",
         generatedAt: new Date().toISOString(),
         lastCheckedAt: health.length ? new Date(Math.max(...health.map((row) => new Date(row.last_checked_at as string).getTime()))).toISOString() : null,
         sourceHealth, count: combinedItems.length, items: combinedItems
