@@ -94,7 +94,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
             <div className="cw-map-method"><CircleAlert size={17}/><span>{labels.riskMethod}</span></div>
           </>}
           {layer === "infrastructure" && <>
-            <p className="cw-map-detail-intro">{labels.noAssetsText}</p>
+            <h4 className="cw-map-detail-subtitle">{labels.noAssets}</h4><p className="cw-map-detail-intro">{labels.noAssetsText}</p>
             <div className="cw-infrastructure-grid">{SECTORS.map(({name,Icon,detail}) => <article key={name}><Icon size={17}/><div><strong>{name}</strong><small>{detail}</small></div><span>MONITORED</span></article>)}</div>
             <div className="cw-map-method"><Shield size={17}/><span>{labels.evidence}: public source, asset identity, geographic location and last-verified date.</span></div>
           </>}
