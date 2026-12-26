@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
         AND (${province ?? null}::text IS NULL OR c.location_name ILIKE '%' || ${province ?? null} || '%')
       GROUP BY c.id ORDER BY c.incident_date DESC LIMIT ${limit}
     `;
-    return NextResponse.json({ status: "live", window, count: rows.length, policy: "Only verified incidents with location evidence and at least two independent incident-confirmation sources are returned.", generatedAt: new Date().toISOString(), incidents: rows }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
+    return NextResponse.json({ status: "live", window, count: rows.length, policy: "Only verified incidents with evidence-backed victim or target locations and at least two independent incident-confirmation sources are returned. Attack-origin locations are never used as victim/target pins.", generatedAt: new Date().toISOString(), incidents: rows }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
   } catch {
     return NextResponse.json({ status: "unavailable", incidents: [], error: "Incident data could not be queried" }, { status: 503 });
   }
