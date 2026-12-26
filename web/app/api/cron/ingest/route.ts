@@ -39,8 +39,6 @@ const QUEBEC_OFFICIAL_DISCLOSURES = [
     title: "CCQ computer security incident — August 2026",
     url: "https://www.ccq.org/fr-CA/Incident/Incident-de-cybersecurite-aout-2026",
     incidentDate: "2026-08-24",
-    locationName: "Québec",
-    locationPrecision: "province" as const,
     terms: /cyberattaque|cyber.?attack|vol(?:é|és|ées) des renseignements|data theft|personal information.*stolen/i
   },
   {
@@ -51,8 +49,6 @@ const QUEBEC_OFFICIAL_DISCLOSURES = [
     title: "Énergir customer portal cyber security incident — December 2026",
     url: "https://energir.com/en/about/media/news/energir-provides-an-update-on-a-cyber-security-incident",
     incidentDate: "2026-12-03",
-    locationName: "Montréal",
-    locationPrecision: "city" as const,
     terms: /cyber security incident|unauthorized access to customer accounts/i
   }
 ];
@@ -239,11 +235,11 @@ export async function GET(request: NextRequest) {
       }
       const item = outcome.value;
       const candidate = await sql`INSERT INTO incident_candidates
-        (canonical_key,organization_name,incident_title,incident_summary,incident_type,incident_date,status,confidence_score,location_name,location_precision)
-        VALUES (${item.key},${item.organization},${item.title},${item.summary},'data-breach',${item.incidentDate}::date,'pending',45,${item.locationName},${item.locationPrecision})
+        (canonical_key,organization_name,incident_title,incident_summary,incident_type,incident_date,status,confidence_score)
+        VALUES (${item.key},${item.organization},${item.title},${item.summary},'data-breach',${item.incidentDate}::date,'pending',45)
         ON CONFLICT (canonical_key) DO UPDATE SET
           organization_name=EXCLUDED.organization_name,incident_title=EXCLUDED.incident_title,
-          incident_summary=EXCLUDED.incident_summary,updated_at=NOW()
+          incident_summary=EXCLUDED.incident_summary,location_name=NULL,location_precision=NULL,latitude=NULL,longitude=NULL,location_evidence_url=NULL,updated_at=NOW()
         RETURNING id`;
       await sql`INSERT INTO incident_evidence
         (candidate_id,source_key,source_name,source_url,source_type,evidence_kind,excerpt,independent_of_primary)
