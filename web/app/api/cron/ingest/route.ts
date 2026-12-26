@@ -61,7 +61,7 @@ async function discoverQuebecOfficialDisclosures() {
     });
     if (!response.ok) throw new Error(`${source.sourceKey} HTTP ${response.status}`);
     const html = await response.text();
-    const summary = htmlText(html).slice(0, 2400);
+    const summary = htmlText(html);
     if (!source.terms.test(summary)) throw new Error(`${source.sourceKey}: expected cyber-incident language not found`);
     return { ...source, summary };
   }));
@@ -207,7 +207,7 @@ export async function GET(request: NextRequest) {
   await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes) VALUES
     ('opc-canada','Office of the Privacy Commissioner of Canada','privacy_regulator','https://www.priv.gc.ca/en/opc-actions-and-decisions/investigations/','Federal privacy investigations; verify cybersecurity relevance in the primary document.'),
     ('oipc-alberta','Office of the Information and Privacy Commissioner of Alberta','privacy_regulator','https://oipc.ab.ca/decisions/breach-notification-decisions/','Published breach decisions; exclude non-cyber privacy events.'),
-    ('ccq-official','Commission de la construction du Québec','affected_organization','https://www.ccq.org/en/Incident/Incident-securite-informatique-aout-2026','Official incident notice; primary evidence only, never independent corroboration.'),
+    ('ccq-official','Commission de la construction du Québec','affected_organization','https://www.ccq.org/fr-CA/Incident/Incident-de-cybersecurite-aout-2026','Official incident notice; primary evidence only, never independent corroboration.'),
     ('energir-official','Énergir','affected_organization','https://energir.com/en/about/media/news/energir-provides-an-update-on-a-cyber-security-incident','Official incident notice; primary evidence only, never independent corroboration.'),
     ('ipc-ontario','Information and Privacy Commissioner of Ontario','privacy_regulator','https://www.ipc.on.ca/en/cases-of-note','Published case decisions; verify cyber incident details in the primary document.'),
     ('cyber-centre','Canadian Centre for Cyber Security','government','https://www.cyber.gc.ca/en/alerts-advisories','Threat advisories are not automatically confirmation of a victim incident.')
