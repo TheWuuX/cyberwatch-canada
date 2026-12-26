@@ -12,8 +12,18 @@ type FeedItem = {
 };
 type FeedResponse = { status: string; generatedAt: string; lastCheckedAt: string; count: number; items: FeedItem[]; sourceHealth: Record<string, string>; sourceDetails?: Record<string, {recordsSeen: number; lastCheckedAt: string; error: string | null}> };
 const EMPTY_FEED_ITEMS: FeedItem[] = [];
-const WATCHLIST_SECTORS = ["Government","Healthcare","Finance","Energy & utilities","Telecommunications","Transportation","Education & research","Municipal services"];
+const WATCHLIST_SECTORS = ["Government","Healthcare","Finance","Energy & utilities","Telecommunications","Transportation","Education & research","Public safety"];
 const WATCHLIST_REGIONS = ["BC","AB","SK","MB","ON","QC","NB","NS","PE","NL","YT","NT","NU"];
+const SECTOR_MATCHERS: Record<string,RegExp> = {
+  "Government": /government|ministry|department|municipality|town of|city of/i,
+  "Healthcare": /hospital|healthcare|health services|medical|blood services|clinic/i,
+  "Finance": /bank|financial|insurance|credit union|payment services/i,
+  "Energy & utilities": /energy|energ[iy]r|natural gas|hydro|utility|electricity/i,
+  "Telecommunications": /telecom|bell canada|rogers|telus|communications/i,
+  "Transportation": /airlines|airport|transit|railway|transportation|port authority/i,
+  "Education & research": /school|university|college|education|powerschool|school board/i,
+  "Public safety": /police|fire service|emergency services|public safety/i
+};
 
 const copy = {
   en: {
@@ -153,6 +163,7 @@ export default function Home() {
   const onlineSources = Object.values(feed?.sourceHealth ?? {}).filter((value) => value === "online").length;
   const totalSources = Object.keys(feed?.sourceHealth ?? {}).length;
   const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && (item.verification === "confirmed-incident" || item.verification === "corroborated-incident") && item.publishedAt && new Date(item.publishedAt).getTime() >= Date.now() - 183 * 24 * 60 * 60 * 1000).length;
+  const sectorCount = (sector:string) => (feed?.items ?? []).filter(item => item.category === "Canadian incident" && (item.verification === "confirmed-incident" || item.verification === "corroborated-incident") && SECTOR_MATCHERS[sector]?.test(item.title+" "+item.summary)).length;
   const monthlyTrend = useMemo(() => {
     const now = new Date();
     return Array.from({ length: 6 }, (_, index) => {
@@ -217,7 +228,7 @@ export default function Home() {
 
         <section id="coverage" className="cw-command-lower">
           <article className="cw-panel cw-trends"><span className="cw-kicker">REPORTING ACTIVITY</span><h2>Source reporting trends</h2><p>Records received by month. Advisory and vulnerability records are not incident counts.</p><div className="cw-trend-bars">{monthlyTrend.map((point,index)=><div className="cw-trend-column" key={point.label+index}><strong>{point.count}</strong><div className="cw-trend-track"><i style={{height:`${Math.max(4,point.count/trendMax*100)}%`}}/></div><small>{point.label}</small></div>)}</div></article>
-          <article className="cw-panel cw-sectors"><span className="cw-kicker">NATIONAL WATCHLIST</span><h2>Canadian watchlist</h2><p>Priority sectors and jurisdictions for source discovery; not confirmed incident counts.</p>{WATCHLIST_SECTORS.map((label,index)=>{const SectorIcon=[Landmark,HeartPulse,Building2,Activity,Radio,Globe2,Lightbulb,ShieldCheck][index];return <div className="cw-sector-row" key={label}><SectorIcon size={16}/><span>{label}</span><b>WATCH</b></div>})}<div className="cw-watchlist-label">PROVINCES & TERRITORIES</div><div className="cw-watchlist-regions">{WATCHLIST_REGIONS.map(region=><span key={region}>{region}</span>)}</div><button className="cw-alert-enable" onClick={()=>void enableAlerts()}>{alertsEnabled?"BROWSER ALERTS ENABLED":"ENABLE BROWSER ALERTS"}</button><small className="cw-alert-note">Alerts check for newly confirmed incidents every five minutes while this page is open.</small></article>
+          <article className="cw-panel cw-sectors"><span className="cw-kicker">NATIONAL WATCHLIST</span><h2>Canadian watchlist</h2><p>Live counts show verified incident reports matched to each sector; the region chips show monitoring scope, not confirmed victim locations.</p>{WATCHLIST_SECTORS.map((label,index)=>{const SectorIcon=[Landmark,HeartPulse,Building2,Activity,Radio,Globe2,Lightbulb,ShieldCheck][index];return <div className="cw-sector-row" key={label}><SectorIcon size={16}/><span>{label}</span><b>{sectorCount(label)} VERIFIED</b></div>})}<div className="cw-watchlist-label">PROVINCES & TERRITORIES</div><div className="cw-watchlist-regions">{WATCHLIST_REGIONS.map(region=><span key={region}>{region}</span>)}</div><button className="cw-alert-enable" onClick={()=>void enableAlerts()}>{alertsEnabled?"BROWSER ALERTS ENABLED":"ENABLE BROWSER ALERTS"}</button><small className="cw-alert-note">Alerts check for newly confirmed incidents every five minutes while this page is open.</small></article>
           <article className="cw-panel cw-insights"><span className="cw-kicker">CYBERWATCH INSIGHTS</span><h2>Signal over noise.</h2><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Official advisories are action signals, not proof of a confirmed incident.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Victim pins require independent corroboration and an evidence-backed location.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Unverified claims and unsupported actor attributions remain unpublished.</span></div></article>
         </section>
         <footer className="cw-footer"><span><ShieldCheck size={18}/> CyberWatch Canada</span><small>Independent public-source awareness project · Canada</small><small>DETECT · ANALYSE · PROTECT</small></footer>
