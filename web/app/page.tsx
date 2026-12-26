@@ -133,8 +133,14 @@ export default function Home() {
         const response = await fetch("/api/feed?lang=" + language, { cache: "no-store" });
         if (!response.ok) return;
         const data = await response.json() as FeedResponse;
-        const confirmed = data.items.filter(item => item.category === "Canadian incident" &&
-          (item.verification === "confirmed-incident" || item.verification === "corroborated-incident"));
+        let subscribedSectors: string[] = [];
+        try { const saved = window.localStorage.getItem("cw-sector-alerts"); if (saved) subscribedSectors = JSON.parse(saved) as string[]; } catch { subscribedSectors = []; }
+        const confirmed = data.items.filter(item => {
+          if (item.category !== "Canadian incident" || (item.verification !== "confirmed-incident" && item.verification !== "corroborated-incident")) return false;
+          if (!subscribedSectors.length) return true;
+          const text = item.title + " " + item.summary;
+          return subscribedSectors.some(sector => SECTOR_MATCHERS[sector]?.test(text));
+        });
         const ids = confirmed.map(item => item.id);
         if (seenIncidentIds.current === null) seenIncidentIds.current = ids;
         else {
