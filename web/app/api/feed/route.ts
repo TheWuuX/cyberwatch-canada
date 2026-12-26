@@ -100,11 +100,12 @@ export async function GET(request: NextRequest) {
       // Only historically dated, explicitly located incidents with independent corroboration become globe pins.
       const verifiedIncidents = await sql`SELECT
         c.id::text AS id, c.incident_title AS title, c.incident_summary AS summary,
-        COALESCE(c.location_evidence_url, (
+        COALESCE((
           SELECT e.source_url FROM incident_evidence e
-          WHERE e.candidate_id=c.id AND e.evidence_kind='location_confirmation'
+          WHERE e.candidate_id=c.id AND e.evidence_kind='incident_confirmation'
+            AND e.independent_of_primary=FALSE
           ORDER BY e.published_at DESC NULLS LAST LIMIT 1
-        )) AS url,
+        ), c.location_evidence_url) AS url,
         c.incident_date AS "publishedAt", 'Canadian incident' AS category,
         'corroborated-incident' AS verification, 'Independent corroborating sources' AS source,
         'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.latitude, c.longitude
