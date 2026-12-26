@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Activity, Building2, CheckCircle2, CircleAlert, Factory, HeartPulse, Landmark, RadioTower, Shield, Truck, Zap, RotateCcw, Globe2 } from "lucide-react";
 
 type MapItem = {
@@ -43,7 +43,7 @@ function project(lat: number, lon: number) {
 
 export default function ThreatMap({ items, language }: { items: MapItem[]; language: "en" | "fr" }) {
   const [layer, setLayer] = useState<Layer>("risk");
-  const [rotation, setRotation] = useState(0);
+  const [rotation, setRotation] = useState(0);\n  const dragStart = useRef<number | null>(null);
   const fr = language === "fr";
   const verified = useMemo(() => items.filter(item => item.category === "Canadian incident" && VERIFIED.has(item.verification ?? "")), [items]);
   const kev = useMemo(() => items.filter(item => item.category === "Known exploited vulnerability"), [items]);
@@ -56,8 +56,8 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
     return point ? [{ ...point, item }] : [];
   }), [verified]);
   const labels = fr
-    ? { risk: "Signaux de risque", infrastructure: "Infrastructures essentielles", incidents: "Incidents vérifiés", overview: "Globe de veille mondial", sub: "Centré sur le Canada · hémisphère visible", reset: "Recentrer", pins: "Lieux des victimes/cibles", noPins: "Aucun lieu de victime ou de cible vérifié n’est admissible sur cet hémisphère.", sectors: "Secteurs surveillés", noAssets: "Inventaire public d’actifs non connecté", noAssetsText: "Ces secteurs définissent la portée de la veille. Aucun actif n’est placé sans source publique vérifiable.", incidentsTitle: "Incidents canadiens vérifiés", incidentText: "Les repères indiquent uniquement le lieu documenté de l’organisation victime ou ciblée, jamais l’origine présumée de l’attaque.", noScore: "Aucun score régional n’est calculé sans données comparables et méthode publiée.", evidence: "Preuve géographique", globalKev: "Catalogue CISA mondial · non attribué au Canada", rotation: "Globe interactif" }
-    : { risk: "Risk signals", infrastructure: "Critical infrastructure", incidents: "Verified incidents", overview: "Global intelligence globe", sub: "Canada-centred · visible hemisphere", reset: "Re-centre", pins: "Victim/target locations", noPins: "No verified victim or target locations qualify on this hemisphere.", sectors: "Sectors monitored", noAssets: "Public asset inventory not connected", noAssetsText: "These sectors define monitoring scope. No assets are plotted without verifiable public sources.", incidentsTitle: "Verified Canadian incidents", incidentText: "Markers show only the documented location of the victim or targeted organization, never the suspected origin of an attack.", noScore: "No regional risk score is calculated without comparable data and a published methodology.", evidence: "Geographic evidence", globalKev: "Global CISA catalogue · not attributed to Canada", rotation: "Interactive globe" };
+    ? { risk: "Signaux de risque", infrastructure: "Infrastructures essentielles", incidents: "Incidents vérifiés", overview: "Globe de veille mondial", sub: "Centré sur le Canada · hémisphère visible", reset: "Recentrer", drag: "Glissez pour faire tourner le globe", pins: "Lieux des victimes/cibles", noPins: "Aucun lieu de victime ou de cible vérifié n’est admissible sur cet hémisphère.", sectors: "Secteurs surveillés", noAssets: "Inventaire public d’actifs non connecté", noAssetsText: "Ces secteurs définissent la portée de la veille. Aucun actif n’est placé sans source publique vérifiable.", incidentsTitle: "Incidents canadiens vérifiés", incidentText: "Les repères indiquent uniquement le lieu documenté de l’organisation victime ou ciblée, jamais l’origine présumée de l’attaque.", noScore: "Aucun score régional n’est calculé sans données comparables et méthode publiée.", evidence: "Preuve géographique", globalKev: "Catalogue CISA mondial · non attribué au Canada", rotation: "Globe interactif" }
+    : { risk: "Risk signals", infrastructure: "Critical infrastructure", incidents: "Verified incidents", overview: "Global intelligence globe", sub: "Canada-centred · visible hemisphere", reset: "Re-centre", drag: "Drag to rotate the globe", pins: "Victim/target locations", noPins: "No verified victim or target locations qualify on this hemisphere.", sectors: "Sectors monitored", noAssets: "Public asset inventory not connected", noAssetsText: "These sectors define monitoring scope. No assets are plotted without verifiable public sources.", incidentsTitle: "Verified Canadian incidents", incidentText: "Markers show only the documented location of the victim or targeted organization, never the suspected origin of an attack.", noScore: "No regional risk score is calculated without comparable data and a published methodology.", evidence: "Geographic evidence", globalKev: "Global CISA catalogue · not attributed to Canada", rotation: "Interactive globe" };
 
   const signals = [
     { label: fr ? "Incidents canadiens vérifiés" : "Verified Canadian incidents", value: String(verified.length), note: fr ? "Confirmés ou corroborés" : "Confirmed or independently corroborated" },
@@ -74,10 +74,10 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
       </div>
       <div className="cw-globe-layout">
         <section className="cw-globe-stage" aria-label={labels.overview}>
-          <div className="cw-globe-stage-head"><div><span>{labels.overview}</span><small>{labels.sub}</small></div><button onClick={() => setRotation(value => value + 1)} aria-label={labels.reset}><RotateCcw size={14}/>{labels.reset}</button></div>
-          <div className="cw-globe-visual">
+          <div className="cw-globe-stage-head"><div><span>{labels.overview}</span><small>{labels.sub}</small></div><button onClick={() => setRotation(0)} aria-label={labels.reset}><RotateCcw size={14}/>{labels.reset}</button></div>
+          <div className="cw-globe-visual" onPointerDown={event => { dragStart.current = event.clientX; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={event => { if (dragStart.current !== null) { const delta = event.clientX - dragStart.current; setRotation(value => value + delta * 0.45); dragStart.current = event.clientX; } }} onPointerUp={() => { dragStart.current = null; }} onPointerCancel={() => { dragStart.current = null; }}>
             <div className="cw-globe-halo"/>
-            <svg className="cw-globe-svg" viewBox="0 0 460 440" role="img" aria-label={fr ? "Globe centré sur le Canada avec les lieux de victimes et de cibles vérifiés" : "Canada-centred globe showing verified victim and target locations"}>
+            <svg className="cw-globe-svg" style={{ transform: `rotate(${rotation}deg)` }} viewBox="0 0 460 440" role="img" aria-label={fr ? "Globe centré sur le Canada avec les lieux de victimes et de cibles vérifiés" : "Canada-centred globe showing verified victim and target locations"}>
               <defs>
                 <radialGradient id="cw-ocean" cx="38%" cy="32%" r="72%"><stop offset="0%" stopColor="#1d6076"/><stop offset="55%" stopColor="#0b3047"/><stop offset="100%" stopColor="#04101f"/></radialGradient>
                 <radialGradient id="cw-globe-shade" cx="34%" cy="30%" r="75%"><stop offset="55%" stopColor="#061321" stopOpacity="0"/><stop offset="100%" stopColor="#020711" stopOpacity=".9"/></radialGradient>
@@ -114,7 +114,7 @@ export default function ThreatMap({ items, language }: { items: MapItem[]; langu
               <circle cx={CX} cy={CY} r={R} fill="none" stroke="#6fa8bb" strokeWidth="1.5" opacity=".65"/>
             </svg>
             <div className="cw-globe-orbit cw-orbit-one"/><div className="cw-globe-orbit cw-orbit-two"/>
-            <div className="cw-globe-stats"><span><i/> {labels.rotation}</span><strong>{mapped.length} {fr ? "lieux admissibles" : "eligible locations"}</strong></div>
+            <div className="cw-globe-stats"><span><i/> {labels.rotation} · {labels.drag}</span><strong>{mapped.length} {fr ? "lieux admissibles" : "eligible locations"}</strong></div>
           </div>
           <div className="cw-globe-key"><span><i className="cw-key-victim"/> {labels.pins}</span><span><i className="cw-key-sector"/> {labels.sectors}</span></div>
           <p className="cw-map-disclaimer">{labels.incidentText}</p>
