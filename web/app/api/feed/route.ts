@@ -91,6 +91,7 @@ export async function GET(request: NextRequest) {
     try {
       const sql = neon(process.env.DATABASE_URL);
       await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT`;
+      await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS reported_at TIMESTAMPTZ`;
       await sql`ALTER TABLE incident_evidence ADD COLUMN IF NOT EXISTS owner_group TEXT`;
       await sql`ALTER TABLE incident_source_registry ADD COLUMN IF NOT EXISTS owner_group TEXT`;
 
@@ -106,12 +107,12 @@ export async function GET(request: NextRequest) {
             AND e.independent_of_primary=FALSE
           ORDER BY e.published_at DESC NULLS LAST LIMIT 1
         ), c.location_evidence_url) AS url,
-        c.incident_date AS "publishedAt", 'Canadian incident' AS category,
+        COALESCE(c.incident_date,c.reported_at) AS "publishedAt", 'Canadian incident' AS category,
         'corroborated-incident' AS verification, 'Independent corroborating sources' AS source,
         'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.latitude, c.longitude
         FROM incident_candidates c
         WHERE c.status='verified'
-          AND c.incident_date >= NOW() - INTERVAL '6 months'
+          AND COALESCE(c.incident_date,c.reported_at) >= NOW() - INTERVAL '6 months'
           AND (SELECT COUNT(DISTINCT COALESCE(e.owner_group,r.owner_group)) FROM incident_evidence e
             LEFT JOIN incident_source_registry r ON r.source_key=e.source_key
             WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE
