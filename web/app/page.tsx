@@ -140,6 +140,8 @@ export default function Home() {
 
   const visibleItems = useMemo(() => (feed?.items ?? []).filter((item) => {
     if (filter === "canada") return item.region === "Canada";
+    if (filter === "incidents") return item.category === "Canadian incident";
+    if (filter === "advisories") return item.category === "Canadian advisory";
     if (filter === "vulnerabilities") return item.category === "Known exploited vulnerability";
     return true;
   }), [feed, filter]);
@@ -199,7 +201,7 @@ export default function Home() {
 
           <aside id="feed" className="cw-panel cw-feed cw-command-feed">
             <div className="cw-feed-head"><div><span className="cw-kicker">LIVE INTELLIGENCE</span><h2>Latest reports</h2><small>Verified public-source updates</small></div><button className="cw-refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}</button></div>
-            <div className="cw-filters">{[["all",t.all],["canada",t.canada],["vulnerabilities",t.vulnerabilities]].map(([value,label])=><button key={value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{label}</button>)}</div>
+            <div className="cw-filters">{[["all",t.all],["incidents","Incidents"],["advisories","Advisories"],["vulnerabilities",t.vulnerabilities]].map(([value,label])=><button key={value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{label}</button>)}</div>
             {loading ? <div className="cw-empty"><LoaderCircle className="spin" size={23}/><p>{t.loadingFeed}</p></div> : visibleItems.length===0 ? <div className="cw-empty"><Siren size={25}/><strong>{t.empty}</strong><p>{t.emptyDesc}</p></div> :
               <div className="cw-feed-list">{visibleItems.slice(0,8).map(item=><article className="cw-feed-item" key={item.id+item.source}><div className="cw-item-meta"><span>{item.verification==="confirmed-incident"?"CONFIRMED BY ORGANIZATION":item.verification==="corroborated-incident"?"INDEPENDENTLY CORROBORATED":item.category==="Canadian advisory"?t.advisory:t.kev}</span><time>{formatDate(item.publishedAt,language)}</time></div><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13}/></a></h3>{item.summary&&<p>{item.summary}</p>}<small>{item.source}</small></article>)}</div>}
             <section className="cw-source-health" aria-label="Source health">
