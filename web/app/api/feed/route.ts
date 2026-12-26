@@ -10,8 +10,8 @@ type FeedItem = {
   summary: string;
   url: string;
   publishedAt: string | null;
-  category: "Canadian advisory" | "Known exploited vulnerability";
-  verification: "official-source";
+  category: "Canadian advisory" | "Known exploited vulnerability" | "Canadian incident";
+  verification: string;
   source: string;
   region: "Canada" | "International";
   location?: string | null;
@@ -127,6 +127,29 @@ export async function GET(request: NextRequest) {
       const rows = await sql`SELECT external_id AS id,title,summary,source_url AS url,
         source_published_at AS "publishedAt",category,verification,source_name AS source,region,location,latitude,longitude
         FROM threat_records ORDER BY source_published_at DESC NULLS LAST LIMIT 500`;
+      // Only historically dated, explicitly located incidents with independent corroboration become globe pins.
+      const verifiedIncidents = await sql`SELECT
+        c.id::text AS id, c.incident_title AS title, c.incident_summary AS summary,
+        COALESCE(c.location_evidence_url, (
+          SELECT e.source_url FROM incident_evidence e
+          WHERE e.candidate_id=c.id AND e.evidence_kind='location_confirmation'
+          ORDER BY e.published_at DESC NULLS LAST LIMIT 1
+        )) AS url,
+        c.incident_date AS "publishedAt", 'Canadian incident' AS category,
+        'corroborated-incident' AS verification, 'Independent corroborating sources' AS source,
+        'Canada' AS region, c.location_name AS location, c.latitude, c.longitude
+        FROM incident_candidates c
+        WHERE c.status='verified'
+          AND c.incident_date >= NOW() - INTERVAL '6 months'
+          AND c.latitude IS NOT NULL AND c.longitude IS NOT NULL
+          AND c.location_name IS NOT NULL
+          AND EXISTS (SELECT 1 FROM incident_evidence e
+            WHERE e.candidate_id=c.id AND e.evidence_kind='location_confirmation')
+          AND (SELECT COUNT(DISTINCT e.source_key) FROM incident_evidence e
+            WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE
+              AND e.evidence_kind='incident_confirmation') >= 2
+        ORDER BY c.incident_date DESC LIMIT 300`;
+      const combinedItems = [...verifiedIncidents, ...rows];
       const health = await sql`SELECT source_key,status,last_checked_at FROM source_health`;
       const sourceHealth = Object.fromEntries(health.map((row) => [row.source_key === "cccs" ? "canadianCyberCentre" : "cisaKev", row.status]));
       return NextResponse.json({
@@ -134,7 +157,7 @@ export async function GET(request: NextRequest) {
         language, publicationPolicy: "Only records directly published in configured authoritative feeds are returned.",
         generatedAt: new Date().toISOString(),
         lastCheckedAt: health.length ? new Date(Math.max(...health.map((row) => new Date(row.last_checked_at as string).getTime()))).toISOString() : null,
-        sourceHealth, count: rows.length, items: rows
+        sourceHealth, count: combinedItems.length, items: combinedItems
       }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" } });
     } catch {
       // During initial database provisioning, keep the public feed available from source APIs.
