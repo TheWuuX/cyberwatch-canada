@@ -8,6 +8,7 @@ type FeedItem = {
   id: string; title: string; summary: string; url: string; publishedAt: string | null;
   category: "Canadian advisory" | "Known exploited vulnerability";
   verification: "official-source"; source: string; region: "Canada" | "International";
+  location?: string | null; latitude?: number | null; longitude?: number | null;
 };
 
 const CCCS = "https://www.cyber.gc.ca/api/cccs/atom/v1/get?feed=alerts_advisories";
@@ -79,8 +80,12 @@ export async function GET(request: NextRequest) {
     region TEXT NOT NULL CHECK (region IN ('Canada','International')),
     source_published_at TIMESTAMPTZ, first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), raw JSONB NOT NULL DEFAULT '{}'::jsonb,
+    location TEXT, latitude DOUBLE PRECISION, longitude DOUBLE PRECISION,
     PRIMARY KEY (source_key, external_id)
   )`;
+  await sql`ALTER TABLE threat_records ADD COLUMN IF NOT EXISTS location TEXT`;
+  await sql`ALTER TABLE threat_records ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION`;
+  await sql`ALTER TABLE threat_records ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION`;
   await sql`CREATE INDEX IF NOT EXISTS threat_records_published_idx ON threat_records (source_published_at DESC NULLS LAST)`;
   await sql`CREATE TABLE IF NOT EXISTS source_health (
     source_key TEXT PRIMARY KEY, source_name TEXT NOT NULL,
@@ -114,16 +119,17 @@ export async function GET(request: NextRequest) {
       const records = source.result.value;
       const result = await sql`
         INSERT INTO threat_records
-          (source_key,external_id,title,summary,source_url,source_name,category,verification,region,source_published_at,raw)
+          (source_key,external_id,title,summary,source_url,source_name,category,verification,region,source_published_at,raw,location,latitude,longitude)
         SELECT ${source.key}, r.id, r.title, r.summary, r.url, r.source, r.category, r.verification,
-          r.region, r.published_at, COALESCE(r.raw, to_jsonb(r))
+          r.region, r.published_at, COALESCE(r.raw, to_jsonb(r)),r.location,r.latitude,r.longitude
         FROM jsonb_to_recordset(${JSON.stringify(records.map((item: FeedItem) => ({ ...item, published_at: item.publishedAt, raw: item })))}::jsonb) AS r(
           id text,title text,summary text,url text,source text,category text,verification text,
-          region text,published_at timestamptz,raw jsonb
+          region text,published_at timestamptz,raw jsonb,location text,latitude double precision,longitude double precision
         )
         ON CONFLICT (source_key,external_id) DO UPDATE SET title=EXCLUDED.title,summary=EXCLUDED.summary,
           source_url=EXCLUDED.source_url,source_published_at=EXCLUDED.source_published_at,
-          last_seen_at=NOW(),raw=EXCLUDED.raw
+          last_seen_at=NOW(),raw=EXCLUDED.raw,location=EXCLUDED.location,
+          latitude=EXCLUDED.latitude,longitude=EXCLUDED.longitude
         RETURNING (xmax = 0) AS inserted
       `;
       const sourceInserted = result.filter((row) => row.inserted === true).length;
