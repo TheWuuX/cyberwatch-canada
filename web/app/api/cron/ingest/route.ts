@@ -221,13 +221,13 @@ export async function GET(request: NextRequest) {
     independent_of_primary BOOLEAN NOT NULL DEFAULT TRUE, UNIQUE(candidate_id, source_url)
   )`;
   await sql`ALTER TABLE incident_evidence ADD COLUMN IF NOT EXISTS owner_group TEXT`;
-  await sql`ALTER TABLE incident_source_registry ADD COLUMN IF NOT EXISTS owner_group TEXT`;
   await sql`CREATE TABLE IF NOT EXISTS incident_source_registry (
     source_key TEXT PRIMARY KEY, source_name TEXT NOT NULL,
     source_type TEXT NOT NULL CHECK (source_type IN ('affected_organization','government','privacy_regulator','law_enforcement','reputable_news','other')),
     discovery_url TEXT NOT NULL, enabled BOOLEAN NOT NULL DEFAULT TRUE, notes TEXT NOT NULL DEFAULT '',
     last_checked_at TIMESTAMPTZ, last_success_at TIMESTAMPTZ, last_error TEXT
   )`;
+  await sql`ALTER TABLE incident_source_registry ADD COLUMN IF NOT EXISTS owner_group TEXT`;
   await sql`INSERT INTO incident_source_registry (source_key,source_name,source_type,discovery_url,notes) VALUES
     ('opc-canada','Office of the Privacy Commissioner of Canada','privacy_regulator','https://www.priv.gc.ca/en/opc-actions-and-decisions/investigations/','Federal privacy investigations; verify cybersecurity relevance in the primary document.'),
     ('oipc-alberta','Office of the Information and Privacy Commissioner of Alberta','privacy_regulator','https://oipc.ab.ca/decisions/breach-notification-decisions/','Published breach decisions; exclude non-cyber privacy events.'),
