@@ -44,7 +44,7 @@ export default function CesiumGlobe({ markers, language }: { markers: Marker[]; 
         .atmosphereAltitude(0.18)
         .width(host.current.clientWidth)
         .height(host.current.clientHeight)
-        . polygonsData(countries)
+        .polygonsData(countries)
         .polygonCapColor(() => "rgba(84,188,183,0.045)")
         .polygonSideColor(() => "rgba(30,90,100,0.12)")
         .polygonStrokeColor(() => "rgba(107,216,208,0.55)")
