@@ -61,5 +61,6 @@ export default function ThreatMap({language}:{language:"en"|"fr"}) {
         <a key={i} href={e.url} target="_blank" rel="noopener noreferrer">{e.evidence==="location_confirmation"?(fr?"Lieu":"Location"):"Incident"} · {e.name||new URL(e.url).hostname} ↗</a>)}
     </article>}
     <small>{fr?"Les points indiquent uniquement les lieux documentés des victimes. Une carte vide ne signifie pas qu’aucun incident ne s’est produit.":"Pins show documented victim locations only. An empty map does not mean there were no incidents."}</small>
+    <a href="#reports">{fr?"Voir aussi les incidents sans repère":"Explore reports including those without pins"} ↓</a>
   </div>;
 }

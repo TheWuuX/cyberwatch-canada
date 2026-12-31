@@ -394,3 +394,15 @@ button,a{font:inherit}
 .cw-earth article{padding:14px;background:#081625;border-left:2px solid #ffb347;margin:12px 0}
 .cw-earth :focus-visible{outline:2px solid #ffb347}
 .cw-command-map,.cw-command-feed{scroll-margin-top:90px;min-width:0}
+.cw-records{padding:clamp(14px,3vw,26px);margin:16px 0;color:#e3f1fb;scroll-margin-top:85px;overflow-wrap:anywhere}
+.cw-records h2{margin:7px 0;font-size:23px}
+.cw-records p,.cw-records dt,.cw-records span[role]{color:#afc5d6;font-size:14px;line-height:1.55;margin:8px 0}
+.cw-records details{border-top:1px solid #27445c;font-size:15px}
+.cw-records summary{cursor:pointer;padding:16px 0;line-height:1.5}
+.cw-records summary::marker{color:#66dcca}
+.cw-records dl{display:flex;flex-wrap:wrap;gap:10px 28px}
+.cw-records dd{margin:0;font-weight:600}
+.cw-records input,.cw-records button{border:1px solid #396075;border-radius:8px;background:#0a1b2a;color:#d9edf7;padding:12px;max-width:100%;margin:12px 12px 12px 0;font:inherit}
+.cw-records input{width:min(100%,360px);font-size:16px}
+.cw-records button{cursor:pointer}
+.cw-records a,.cw-earth a{display:block;color:#72e5d7;margin:10px 0 15px;text-decoration:underline}

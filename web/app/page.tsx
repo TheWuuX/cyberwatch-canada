@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AlertTriangle, ArrowUpRight, CheckCircle2, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Siren, MapPin, Database, Radio, LockKeyhole, TrendingUp, Landmark, HeartPulse, Building2, Lightbulb, Globe2 } from "lucide-react";
+import ReportIndex from "./components/ReportIndex";
 import ThreatMap from "./components/ThreatMap";
 import IntelligenceHealth from "./components/IntelligenceHealth";
 import NationalIntelligenceCentres from "./components/NationalIntelligenceCentres";
@@ -88,6 +89,7 @@ function formatDate(value: string | null, language: "en" | "fr") {
   if (!value) return "—";
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "—";
+  if(value.length===10) return value;
   try {
     return new Intl.DateTimeFormat(language === "fr" ? "fr-CA" : "en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date) + " UTC";
   } catch { return "—"; }
@@ -174,7 +176,7 @@ export default function Home() {
 
   const onlineSources = Object.values(feed?.sourceHealth ?? {}).filter((value) => value === "online").length;
   const totalSources = Object.keys(feed?.sourceHealth ?? {}).length;
-  const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && (item.verification === "confirmed-incident" || item.verification === "corroborated-incident") && item.publishedAt && new Date(item.publishedAt).getTime() >= Date.now() - 183 * 24 * 60 * 60 * 1000).length;
+  const incidentCount = (feed?.items ?? []).filter((item) => item.category === "Canadian incident" && (item.verification === "confirmed-incident" || item.verification === "corroborated-incident")).length;
   const sectorCount = (sector:string) => (feed?.items ?? []).filter(item => item.category === "Canadian incident" && (item.verification === "confirmed-incident" || item.verification === "corroborated-incident") && SECTOR_MATCHERS[sector]?.test(item.title+" "+item.summary)).length;
   const monthlyTrend = useMemo(() => {
     const now = new Date();
@@ -234,13 +236,14 @@ export default function Home() {
             <div className="cw-feed-head"><div><span className="cw-kicker">PUBLIC SOURCES</span><h2>Latest reports</h2><small>Verified public-source updates</small></div><button className="cw-refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}</button></div>
             <div className="cw-filters">{[["all",t.all],["incidents","Incidents"],["advisories","Advisories"],["vulnerabilities",t.vulnerabilities]].map(([value,label])=><button key={value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{label}</button>)}</div>
             {loading ? <div className="cw-empty"><LoaderCircle className="spin" size={23}/><p>{t.loadingFeed}</p></div> : visibleItems.length===0 ? <div className="cw-empty"><Siren size={25}/><strong>{t.empty}</strong><p>{t.emptyDesc}</p></div> :
-              <div className="cw-feed-list">{visibleItems.slice(0,8).map(item=><article className="cw-feed-item" key={item.id+item.source}><div className="cw-item-meta"><span>{item.verification==="confirmed-incident"?"CONFIRMED BY ORGANIZATION":item.verification==="corroborated-incident"?"INDEPENDENTLY CORROBORATED":item.category==="Canadian advisory"?t.advisory:t.kev}</span><time>{item.incidentDate ? "Incident: "+formatDate(item.incidentDate,language)+(item.reportedAt ? " · Reported: "+formatDate(item.reportedAt,language) : "") : item.reportedAt ? "Reported: "+formatDate(item.reportedAt,language) : formatDate(item.publishedAt,language)}</time></div><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13}/></a></h3>{item.summary&&<p>{item.summary}</p>}<small>{item.source}</small></article>)}</div>}
+              <div className="cw-feed-list">{visibleItems.slice(0,8).map(item=><article className="cw-feed-item" key={item.id+item.source}><div className="cw-item-meta"><span>{item.verification==="confirmed-incident"?"OFFICIALLY CONFIRMED":item.verification==="corroborated-incident"?"INDEPENDENTLY CORROBORATED":item.category==="Canadian advisory"?t.advisory:t.kev}</span><time>{item.incidentDate ? "Incident: "+formatDate(item.incidentDate,language)+(item.reportedAt ? " · Reported: "+formatDate(item.reportedAt,language) : "") : item.reportedAt ? "Reported: "+formatDate(item.reportedAt,language) : formatDate(item.publishedAt,language)}</time></div><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13}/></a></h3>{item.summary&&<p>{item.summary}</p>}<small>{item.source}</small></article>)}</div>}
             <section className="cw-source-health" aria-label="Source health">
               <div className="cw-source-health-head"><div><span className="cw-kicker">SYSTEM STATUS</span><h3>Source health</h3></div><span className="cw-source-health-count">{onlineSources}/{totalSources} online</span></div>
               <div className="cw-source-health-list">{Object.entries(feed?.sourceHealth ?? {}).map(([name,status])=><div className="cw-source-health-row" key={name} title={feed?.sourceDetails?.[name]?.error ?? ("Last checked: "+(feed?.sourceDetails?.[name]?.lastCheckedAt ?? "unknown"))}><span><i className={status==="online"?"is-online":"is-offline"}/>{name.replaceAll("-"," ")}</span><small className={status==="online"?"is-online-text":"is-offline-text"}>{status==="online"?"ONLINE":"UNAVAILABLE"} · {feed?.sourceDetails?.[name]?.recordsSeen ?? 0}</small></div>)}</div>
             </section>
           </aside>
         </section>
+        <ReportIndex items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} available={!!feed?.incidentRecordsAvailable}/>
         <PublicObservatoryHub language={language} />
         <IntelligenceHealth />
 

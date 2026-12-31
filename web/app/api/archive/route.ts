@@ -1,3 +1,4 @@
+import { mergeReports } from "../disclosures";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
       sql`SELECT external_id AS id, title, summary, source_url AS url,
         source_published_at AS "publishedAt", category, verification,
         source_name AS source, region, location
-        FROM threat_records
+        FROM threat_records WHERE category IN ('Canadian advisory','Known exploited vulnerability')
         ORDER BY source_published_at DESC NULLS LAST
         LIMIT 1500`,
       sql`SELECT
@@ -25,9 +26,9 @@ export async function GET(request: NextRequest) {
         COALESCE((
           SELECT e.source_url FROM incident_evidence e
           WHERE e.candidate_id=c.id AND e.evidence_kind='incident_confirmation'
-            AND e.independent_of_primary=FALSE
-          ORDER BY e.published_at DESC NULLS LAST LIMIT 1
-        ), c.location_evidence_url) AS url,
+            AND e.source_url ~* '^https?://'
+          ORDER BY e.independent_of_primary ASC, e.published_at DESC NULLS LAST LIMIT 1
+        ), NULL) AS url,
         COALESCE(c.reported_at,c.incident_date) AS "publishedAt",
         c.incident_date AS "incidentDate",
         c.reported_at AS "reportedAt",
@@ -45,13 +46,13 @@ export async function GET(request: NextRequest) {
         'Canada' AS region,
         c.location_name AS location
         FROM incident_candidates c
-        WHERE c.status='verified'
+        WHERE c.status='verified' AND COALESCE(c.reported_at,c.incident_date) <= NOW()
           AND (
             EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id
               AND p.source_type IN ('affected_organization','privacy_regulator','government')
               AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE)
             OR (
-              SELECT COUNT(DISTINCT COALESCE(e.owner_group,r.owner_group))
+              SELECT COUNT(DISTINCT NULLIF(LOWER(TRIM(COALESCE(e.owner_group,r.owner_group))), ''))
               FROM incident_evidence e
               LEFT JOIN incident_source_registry r ON r.source_key=e.source_key
               WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE
@@ -62,7 +63,7 @@ export async function GET(request: NextRequest) {
         ORDER BY COALESCE(c.reported_at,c.incident_date) DESC
         LIMIT 2000`
     ]);
-    const items = [...incidents, ...records].filter((item) => item.url && /^https?:\/\//i.test(String(item.url)));
+    const items = mergeReports([...incidents,...records],language,false).filter((item) => item.url && /^https?:\/\//i.test(String(item.url)));
     const unique = Array.from(new Map(items.map((item) => [String(item.id) + "|" + String(item.category), item])).values());
     unique.sort((a, b) => String(b.publishedAt ?? "").localeCompare(String(a.publishedAt ?? "")));
     return NextResponse.json({
@@ -77,3 +78,4 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ status: "error", language, count: 0, items: [], message: "The public archive is temporarily unavailable." }, { status: 503 });
   }
 }
+
