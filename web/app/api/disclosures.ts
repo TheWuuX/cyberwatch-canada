@@ -32,6 +32,15 @@ const cases = [
 ];
 
 type Row = Record<string,unknown>;
+function timestamp(value:unknown){
+  if(value instanceof Date) return value.getTime();
+  const ms=Date.parse(String(value??""));
+  return Number.isFinite(ms)?ms:0;
+}
+export function newestFirst(a:Row,b:Row){
+  return timestamp(b.publishedAt)-timestamp(a.publishedAt);
+}
+
 export function mergeReports(rows:Row[],language:"en"|"fr",recent:boolean,now=new Date()):Row[]{
   const cutoff=new Date(now);
   cutoff.setUTCDate(1);
@@ -49,5 +58,5 @@ export function mergeReports(rows:Row[],language:"en"|"fr",recent:boolean,now=ne
       chronology:entry.chronology,category:"Canadian incident",region:"Canada",verification:"confirmed-incident"};
     if(found<0) result.push(item); else result[found]=item;
   }
-  return result.sort((a,b)=>String(b.publishedAt??"").localeCompare(String(a.publishedAt??"")));
+  return result.sort(newestFirst);
 }

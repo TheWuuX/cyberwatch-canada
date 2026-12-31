@@ -1,4 +1,4 @@
-import { mergeReports } from "../disclosures";
+import { mergeReports, newestFirst } from "../disclosures";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
     ]);
     const items = mergeReports([...incidents,...records],language,false).filter((item) => item.url && /^https?:\/\//i.test(String(item.url)));
     const unique = Array.from(new Map(items.map((item) => [String(item.id) + "|" + String(item.category), item])).values());
-    unique.sort((a, b) => String(b.publishedAt ?? "").localeCompare(String(a.publishedAt ?? "")));
+    unique.sort(newestFirst);
     return NextResponse.json({
       status: "ok",
       language,
