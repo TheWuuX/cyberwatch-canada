@@ -381,3 +381,16 @@ button,a{font:inherit}
 .cw-cesium-status small{color:#e18b91}
 .cw-cesium-attribution{position:absolute;right:8px;bottom:7px;padding:5px 7px;border:1px solid rgba(79,129,151,.4);border-radius:4px;background:rgba(3,11,22,.8);color:#91adbf;font:8px 'DM Mono',monospace;pointer-events:none}
 @media(max-width:560px){.cw-cesium-stage{min-height:330px}.cw-cesium-wrap{height:330px;min-height:300px}}
+
+
+.cw-earth{min-width:0;color:#c6dbea;font-size:13px;overflow-wrap:anywhere}
+.cw-earth canvas{display:block;width:100%;height:clamp(250px,42vw,470px);background:radial-gradient(ellipse,#0b263c,#030b16);border-radius:14px;touch-action:none;cursor:grab}
+.cw-earth canvas:active{cursor:grabbing}
+.cw-earth-controls{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:12px 0}
+.cw-earth button,.cw-earth select{background:#102939;color:#bbf4ed;border:1px solid #386573;padding:9px 12px;border-radius:8px;min-height:44px;max-width:100%;cursor:pointer;font:inherit}
+.cw-earth small,.cw-earth a,.cw-earth p{display:block;line-height:1.5;margin:9px 0}
+.cw-earth small{color:#aac1d2;font-size:12px}
+.cw-earth a{color:#71e8dd;text-decoration:underline}
+.cw-earth article{padding:14px;background:#081625;border-left:2px solid #ffb347;margin:12px 0}
+.cw-earth :focus-visible{outline:2px solid #ffb347}
+.cw-command-map,.cw-command-feed{scroll-margin-top:90px;min-width:0}

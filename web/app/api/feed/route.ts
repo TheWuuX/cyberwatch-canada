@@ -90,15 +90,10 @@ export async function GET(request: NextRequest) {
   if (process.env.DATABASE_URL) {
     try {
       const sql = neon(process.env.DATABASE_URL);
-      await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS location_role TEXT`;
-      await sql`ALTER TABLE incident_candidates ADD COLUMN IF NOT EXISTS reported_at TIMESTAMPTZ`;
-      await sql`ALTER TABLE incident_evidence ADD COLUMN IF NOT EXISTS owner_group TEXT`;
-      await sql`ALTER TABLE incident_source_registry ADD COLUMN IF NOT EXISTS owner_group TEXT`;
-
       const rows = await sql`SELECT external_id AS id,title,summary,source_url AS url,
         source_published_at AS "publishedAt",category,verification,source_name AS source,region,location,latitude,longitude
-        FROM threat_records ORDER BY source_published_at DESC NULLS LAST LIMIT 500`;
-      // Only historically dated, explicitly located incidents with independent corroboration become globe pins.
+        FROM threat_records WHERE category IN ('Canadian advisory','Known exploited vulnerability') ORDER BY source_published_at DESC NULLS LAST LIMIT 500`;
+      // The globe applies stricter location requirements through /api/incidents.
       const verifiedIncidents = await sql`SELECT
         c.id::text AS id, c.incident_title AS title, c.incident_summary AS summary,
         COALESCE((
@@ -111,9 +106,9 @@ export async function GET(request: NextRequest) {
         CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type IN ('affected_organization','privacy_regulator','government') AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN 'confirmed-incident' ELSE 'corroborated-incident' END AS verification,\n        CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type IN ('affected_organization','privacy_regulator','government') AND p.evidence_kind='incident_confirmation' AND p.independent_of_primary=FALSE) THEN CASE WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type='privacy_regulator' AND p.independent_of_primary=FALSE) THEN 'Official privacy regulator disclosure' WHEN EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id AND p.source_type='government' AND p.independent_of_primary=FALSE) THEN 'Official government confirmation' ELSE 'Affected organization disclosure' END ELSE 'Independent corroborating sources' END AS source,
         'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.location_evidence_url AS "locationEvidenceUrl", c.latitude, c.longitude
         FROM incident_candidates c
-        WHERE c.status='verified'
+        WHERE c.status='verified' AND COALESCE(c.reported_at,c.incident_date) <= NOW()
           AND COALESCE(c.reported_at,c.incident_date) >= NOW() - INTERVAL '6 months'
-          AND (EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id\n              AND p.source_type IN ('affected_organization','privacy_regulator','government') AND p.evidence_kind='incident_confirmation'\n              AND p.independent_of_primary=FALSE)\n            OR (SELECT COUNT(DISTINCT COALESCE(e.owner_group,r.owner_group)) FROM incident_evidence e\n              LEFT JOIN incident_source_registry r ON r.source_key=e.source_key\n              WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE\n                AND e.evidence_kind='incident_confirmation' AND COALESCE(e.owner_group,r.owner_group) IS NOT NULL) >= 2)
+          AND (EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id\n              AND p.source_type IN ('affected_organization','privacy_regulator','government') AND p.evidence_kind='incident_confirmation'\n              AND p.independent_of_primary=FALSE)\n            OR (SELECT COUNT(DISTINCT NULLIF(LOWER(TRIM(COALESCE(e.owner_group,r.owner_group))), '')) FROM incident_evidence e\n              LEFT JOIN incident_source_registry r ON r.source_key=e.source_key\n              WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE\n                AND e.evidence_kind='incident_confirmation' AND COALESCE(e.owner_group,r.owner_group) IS NOT NULL) >= 2)
         ORDER BY COALESCE(c.reported_at,c.incident_date) DESC LIMIT 300`;
       const combinedItems = [...verifiedIncidents, ...rows];
       const health = await sql`SELECT source_key,status,last_checked_at,records_seen,error_message FROM source_health`;
@@ -121,7 +116,7 @@ export async function GET(request: NextRequest) {
       const sourceDetails = Object.fromEntries(health.map((row) => [row.source_key, { recordsSeen: row.records_seen, lastCheckedAt: row.last_checked_at, error: row.error_message }]));
       return NextResponse.json({
         status: health.length > 0 && Object.values(sourceHealth).every((v) => v === "online") ? "live" : "partial",
-        language, publicationPolicy: "Incidents are published after explicit confirmation by an affected organization or an authoritative government/privacy regulator, or after two independent publisher ownership groups corroborate the same event-specific candidate. Organization identity alone is never sufficient to merge separate events. Unverified claims remain pending; advisories and vulnerabilities are separate record types.",
+        language, incidentRecordsAvailable: true, publicationPolicy: "Incidents are published after explicit confirmation by an affected organization or an authoritative government/privacy regulator, or after two independent publisher ownership groups corroborate the same event-specific candidate. Organization identity alone is never sufficient to merge separate events. Unverified claims remain pending; advisories and vulnerabilities are separate record types.",
         generatedAt: new Date().toISOString(),
         lastCheckedAt: health.length ? new Date(Math.max(...health.map((row) => new Date(row.last_checked_at as string).getTime()))).toISOString() : null,
         sourceHealth, sourceDetails, count: combinedItems.length, items: combinedItems
@@ -139,7 +134,7 @@ export async function GET(request: NextRequest) {
   };
   return NextResponse.json({
     status: Object.values(sourceHealth).every((value) => value === "online") ? "live" : "partial",
-    language,
+    language, incidentRecordsAvailable: false,
     publicationPolicy: "Only records directly published in configured authoritative feeds are returned. Unverified claims and third-party allegations are excluded.",
     generatedAt: new Date().toISOString(),
     lastCheckedAt: new Date().toISOString(),
@@ -148,3 +143,4 @@ export async function GET(request: NextRequest) {
     items
   }, { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" } });
 }
+

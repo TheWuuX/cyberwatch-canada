@@ -16,7 +16,7 @@ type FeedItem = {
   verification: string; source: string; region: "Canada" | "International";
   location?: string | null; locationRole?: string | null; latitude?: number | null; longitude?: number | null;
 };
-type FeedResponse = { status: string; generatedAt: string; lastCheckedAt: string; count: number; items: FeedItem[]; sourceHealth: Record<string, string>; sourceDetails?: Record<string, {recordsSeen: number; lastCheckedAt: string; error: string | null}> };
+type FeedResponse = { incidentRecordsAvailable?: boolean; status: string; generatedAt: string; lastCheckedAt: string; count: number; items: FeedItem[]; sourceHealth: Record<string, string>; sourceDetails?: Record<string, {recordsSeen: number; lastCheckedAt: string; error: string | null}> };
 const EMPTY_FEED_ITEMS: FeedItem[] = [];
 const WATCHLIST_SECTORS = ["Government","Healthcare","Finance","Energy & utilities","Telecommunications","Transportation","Education & research","Public safety"];
 const WATCHLIST_REGIONS = ["BC","AB","SK","MB","ON","QC","NB","NS","PE","NL","YT","NT","NU"];
@@ -191,7 +191,7 @@ export default function Home() {
   return (
     <main className="cw-app cw-command">
       <header className="cw-topbar">
-        <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon cw-maple-brand" aria-hidden="true"><svg viewBox="0 0 64 64" role="presentation"><path d="M32 3 37 17 49 10 46 25 61 27 49 38 54 49 38 46 35 61 29 61 26 46 10 49 15 38 3 27 18 25 15 10 27 17Z" fill="currentColor"/><path d="M29 45h6l2 12H27Z" fill="currentColor"/></svg></span><span><strong>CyberWatch <b>Canada</b></strong><small>DETECT · ANALYSE · PROTECT</small></span></a>
+        <a className="cw-brand" href="#dashboard"><span className="cw-brand-icon cw-maple-brand" aria-hidden="true"><svg viewBox="0 0 64 64" role="presentation"><path d="M32 3 37 17 49 10 46 25 61 27 49 38 54 49 38 46 35 61 29 61 26 46 10 49 15 38 3 27 18 25 15 10 27 17Z" fill="currentColor"/><path d="M29 45h6l2 12H27Z" fill="currentColor"/></svg></span><span><strong>CyberWatch <b>Canada</b></strong><small>PUBLIC INFORMATION · CANADA</small></span></a>
         <div className="cw-command-title"><span>CANADA&apos;S CYBER THREAT INTELLIGENCE</span><strong>National Command Centre</strong></div>
         <nav className="cw-nav"><a className="active" href="#dashboard">Dashboard</a><a href="#map">Threat map</a><a href="#feed">Intelligence feed</a><a href="#situation-room">Situation room</a><a href="#coverage">Reports</a><a href="#about">About</a><a href="#resources">Resources</a><a href="#contact">Contact</a></nav>
         <div className="cw-top-actions"><span className="cw-live"><i/>{loading ? t.loading : feed?.status === "live" ? t.live : t.unavailable}</span><button className="cw-lang" onClick={() => setLanguage(language === "en" ? "fr" : "en")}>{language === "en" ? "FR" : "EN"}</button></div>
@@ -199,26 +199,26 @@ export default function Home() {
 
       <div className="cw-main cw-command-main">
         <section id="dashboard" className="cw-welcome cw-command-welcome">
-          <div><div className="cw-kicker">CANADIAN CYBER RISK & RESILIENCE <span className="cw-live-pill">● LIVE MONITORING</span></div><h1>National risk overview<span>.</span></h1><p>Cyber-risk signals and critical infrastructure intelligence for Canada.</p></div>
+          <div><div className="cw-kicker">{language==="fr"?"INFORMATION PUBLIQUE":"PUBLIC INFORMATION"}</div><h1>{language==="fr"?"Cybersécurité au Canada":"Cybersecurity in Canada"}<span>.</span></h1><p>{language==="fr"?"Information et éducation du public uniquement. CyberWatch ne reçoit pas de signalements et ne fournit pas de service d’intervention.":"For public awareness and education only. CyberWatch does not accept incident reports or provide incident response."}</p></div>
           <div className="cw-updated"><span>LAST SOURCE CHECK</span><strong>{feed ? formatDate(feed.lastCheckedAt, language) : "—"}</strong><small>{loading ? t.loading : feed?.status === "live" ? "Sources responding" : "Partial source availability"}</small></div>
         </section>
 
-        <PublicObservatoryHub language={language} />
+
 
         <section className="cw-metrics cw-command-metrics">
-          <article className="cw-metric"><span>VERIFIED INCIDENT REPORTS</span><strong>{incidentCount}</strong><small>Confirmed or independently corroborated disclosures · past six months</small><i className="metric-icon"><MapPin size={19}/></i></article>
+          <article className="cw-metric"><span>VERIFIED INCIDENT REPORTS</span><strong>{feed?.incidentRecordsAvailable ? incidentCount : "—"}</strong><small>{feed?.incidentRecordsAvailable ? "Verified public records · past six months" : "Incident records unavailable"}</small><i className="metric-icon"><MapPin size={19}/></i></article>
           <article className="cw-metric"><span>ALL SOURCE RECORDS</span><strong>{feed?.count ?? "—"}</strong><small>Official advisories and disclosures</small><i className="metric-icon"><Database size={19}/></i></article>
-          <article className="cw-metric"><span>KNOWN EXPLOITED VULNERABILITIES</span><strong>{kevCount}</strong><small>CISA KEV catalogue</small><i className="metric-icon"><AlertTriangle size={19}/></i></article>
+          <article className="cw-metric"><span>KNOWN EXPLOITED VULNERABILITIES</span><strong>{feed ? kevCount : "—"}</strong><small>Global CISA catalogue · not Canadian attack counts</small><i className="metric-icon"><AlertTriangle size={19}/></i></article>
           <article className="cw-metric"><span>CONNECTED SOURCES</span><strong>{onlineSources}<em>/{totalSources}</em></strong><small>Current source availability</small><i className="metric-icon"><Radio size={19}/></i></article>
         </section>
 
-        <IntelligenceHealth />
+
 
         <section className="cw-command-grid">
           <aside className="cw-panel cw-national">
             <div className="cw-kicker">NATIONAL RESILIENCE SNAPSHOT</div><h2>Canada watch</h2>
-            <div className="cw-threat-state"><span className="cw-state-pulse"/><div><strong>Monitoring active</strong><small>National cyber-risk and infrastructure watch</small></div></div>
-            <div className="cw-national-stat"><span>Verified incidents</span><strong>{incidentCount}</strong></div>
+            <div className="cw-threat-state"><span className="cw-state-pulse"/><div><strong>Public reporting</strong><small>Compiled from public sources</small></div></div>
+            <div className="cw-national-stat"><span>Verified incidents</span><strong>{feed?.incidentRecordsAvailable ? incidentCount : "—"}</strong></div>
             <div className="cw-national-stat"><span>Source records</span><strong>{feed?.count ?? "—"}</strong></div>
             <div className="cw-national-stat"><span>Source availability</span><strong>{onlineSources}/{totalSources}</strong></div>
             <div className="cw-legend"><span><i className="legend-victim"/> Verified incidents</span><span><i className="legend-source"/> Sector monitoring</span><span><i className="legend-pending"/> Regional data gaps</span></div>
@@ -226,12 +226,12 @@ export default function Home() {
           </aside>
 
           <article id="map" className="cw-panel cw-map cw-command-map">
-            <div className="cw-panel-head"><div><span className="cw-kicker">NATIONAL CYBER RISK & RESILIENCE</span><h2>Canada risk & infrastructure map</h2><p>Provincial coverage, critical sectors and verified incident intelligence</p></div><span className="cw-period">13 REGIONS</span></div>
-            <ThreatMap items={feed?.items ?? EMPTY_FEED_ITEMS} language={language}/>
+            <div className="cw-panel-head"><div><span className="cw-kicker">{language==="fr"?"CARTE DU CANADA":"CANADIAN INCIDENT MAP"}</span><h2>{language==="fr"?"Lieux des victimes":"Verified victim locations"}</h2><p>{language==="fr"?"Deux sources indépendantes et une preuve du lieu sont requises.":"Each pin requires two independent sources and location evidence."}</p></div></div>
+            <ThreatMap language={language}/>
           </article>
 
           <aside id="feed" className="cw-panel cw-feed cw-command-feed">
-            <div className="cw-feed-head"><div><span className="cw-kicker">LIVE INTELLIGENCE</span><h2>Latest reports</h2><small>Verified public-source updates</small></div><button className="cw-refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}</button></div>
+            <div className="cw-feed-head"><div><span className="cw-kicker">PUBLIC SOURCES</span><h2>Latest reports</h2><small>Verified public-source updates</small></div><button className="cw-refresh" onClick={() => void loadFeed()} disabled={loading}>{loading ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}</button></div>
             <div className="cw-filters">{[["all",t.all],["incidents","Incidents"],["advisories","Advisories"],["vulnerabilities",t.vulnerabilities]].map(([value,label])=><button key={value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{label}</button>)}</div>
             {loading ? <div className="cw-empty"><LoaderCircle className="spin" size={23}/><p>{t.loadingFeed}</p></div> : visibleItems.length===0 ? <div className="cw-empty"><Siren size={25}/><strong>{t.empty}</strong><p>{t.emptyDesc}</p></div> :
               <div className="cw-feed-list">{visibleItems.slice(0,8).map(item=><article className="cw-feed-item" key={item.id+item.source}><div className="cw-item-meta"><span>{item.verification==="confirmed-incident"?"CONFIRMED BY ORGANIZATION":item.verification==="corroborated-incident"?"INDEPENDENTLY CORROBORATED":item.category==="Canadian advisory"?t.advisory:t.kev}</span><time>{item.incidentDate ? "Incident: "+formatDate(item.incidentDate,language)+(item.reportedAt ? " · Reported: "+formatDate(item.reportedAt,language) : "") : item.reportedAt ? "Reported: "+formatDate(item.reportedAt,language) : formatDate(item.publishedAt,language)}</time></div><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13}/></a></h3>{item.summary&&<p>{item.summary}</p>}<small>{item.source}</small></article>)}</div>}
@@ -241,6 +241,8 @@ export default function Home() {
             </section>
           </aside>
         </section>
+        <PublicObservatoryHub language={language} />
+        <IntelligenceHealth />
 
         <section id="situation-room" aria-label={language === "fr" ? "Contexte national et tendances" : "National context and trends"}>
           <NationalIntelligenceCentres items={feed?.items ?? EMPTY_FEED_ITEMS} language={language} />
@@ -248,7 +250,7 @@ export default function Home() {
 
         <section id="coverage" className="cw-command-lower">
           <article className="cw-panel cw-trends"><span className="cw-kicker">REPORTING ACTIVITY</span><h2>Source reporting trends</h2><p>Records received by month. Advisory and vulnerability records are not incident counts.</p><div className="cw-trend-bars">{monthlyTrend.map((point,index)=><div className="cw-trend-column" key={point.label+index}><strong>{point.count}</strong><div className="cw-trend-track"><i style={{height:`${Math.max(4,point.count/trendMax*100)}%`}}/></div><small>{point.label}</small></div>)}</div></article>
-          <article className="cw-panel cw-sectors"><span className="cw-kicker">NATIONAL WATCHLIST</span><h2>Canadian watchlist</h2><p>Live counts show verified incident reports matched to each sector; the region chips show monitoring scope, not confirmed victim locations.</p>{WATCHLIST_SECTORS.map((label,index)=>{const SectorIcon=[Landmark,HeartPulse,Building2,Activity,Radio,Globe2,Lightbulb,ShieldCheck][index];return <div className="cw-sector-row" key={label}><SectorIcon size={16}/><span>{label}</span><b>{sectorCount(label)} VERIFIED</b></div>})}<div className="cw-watchlist-label">PROVINCES & TERRITORIES</div><div className="cw-watchlist-regions">{WATCHLIST_REGIONS.map(region=><span key={region}>{region}</span>)}</div><button className="cw-alert-enable" onClick={()=>void enableAlerts()}>{alertsEnabled?"BROWSER ALERTS ENABLED":"ENABLE BROWSER ALERTS"}</button><small className="cw-alert-note">Alerts check for newly confirmed incidents every five minutes while this page is open.</small></article>
+          <article className="cw-panel cw-sectors"><span className="cw-kicker">NATIONAL WATCHLIST</span><h2>Canadian watchlist</h2><p>Live counts show verified incident reports matched to each sector; the region chips show monitoring scope, not confirmed victim locations.</p>{WATCHLIST_SECTORS.map((label,index)=>{const SectorIcon=[Landmark,HeartPulse,Building2,Activity,Radio,Globe2,Lightbulb,ShieldCheck][index];return <div className="cw-sector-row" key={label}><SectorIcon size={16}/><span>{label}</span><b>{feed?.incidentRecordsAvailable ? sectorCount(label)+" VERIFIED" : "—"}</b></div>})}<div className="cw-watchlist-label">PROVINCES & TERRITORIES</div><div className="cw-watchlist-regions">{WATCHLIST_REGIONS.map(region=><span key={region}>{region}</span>)}</div><button className="cw-alert-enable" onClick={()=>void enableAlerts()}>{alertsEnabled?"BROWSER ALERTS ENABLED":"ENABLE BROWSER ALERTS"}</button><small className="cw-alert-note">Alerts check for newly confirmed incidents every five minutes while this page is open.</small></article>
           <article className="cw-panel cw-insights"><span className="cw-kicker">CYBERWATCH INSIGHTS</span><h2>Signal over noise.</h2><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Official advisories are action signals, not proof of a confirmed incident.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Victim pins require independent corroboration and an evidence-backed location.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Unverified claims and unsupported actor attributions remain unpublished.</span></div></article>
         </section>
         <PublicArchive language={language} />
@@ -280,3 +282,4 @@ export default function Home() {
     </main>
   );
 }
+
