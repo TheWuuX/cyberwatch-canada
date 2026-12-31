@@ -78,14 +78,23 @@ export function mountEarth(canvas: HTMLCanvasElement, getPins:()=>CityPin[], sel
       ctx.fillRect(x-size/2,y-size/2,size,size);
     }
     ctx.globalAlpha=1; hits=[];
+    const labels:{x:number;y:number}[]=[];
     for (const p of getPins()) {
       const [x,y,z]=project(xyz(p.longitude,p.latitude));
       if(z<=0 || x<0 || x>w || y<0 || y>h) continue;
       // Offset labels, keeping the leader anchored to the true city coordinate.
-      const others=getPins().filter(other=>other.id!==p.id);
-      const side=others.length ? (p.longitude < others[0].longitude ? -1 : 1) : (x<cx?-1:1);
-      const bx=Math.min(w-18,Math.max(18,x+side*24));
-      const by=Math.min(h-18,Math.max(18,y+side*22));
+      let bx=x,by=y;
+      const start=p.longitude < -77 ? Math.PI*.75 : -Math.PI*.25;
+      // Let close cities fan out without moving their geographic anchors.
+      search: for(const radius of [33,55,79,104]){
+        for(let step=0;step<16;step++){
+          const theta=start+step*Math.PI/8;
+          const tx=x+Math.cos(theta)*radius,ty=y+Math.sin(theta)*radius;
+          if(tx<16||ty<16||tx>w-16||ty>h-16)continue;
+          if(labels.every(q=>Math.hypot(q.x-tx,q.y-ty)>34)){bx=tx;by=ty;break search;}
+        }
+      }
+      labels.push({x:bx,y:by});
       hits.push({x:bx,y:by,id:p.id},{x,y,id:p.id});
       ctx.strokeStyle="#ffcc82";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);ctx.stroke();
       circle(x,y,3);ctx.fillStyle="#ffd086";ctx.fill();

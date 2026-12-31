@@ -1,3 +1,4 @@
+import {intake,officialReports} from "../intake";
 import { mergeReports, newestFirst } from "../disclosures";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
@@ -7,6 +8,8 @@ export const revalidate = 300;
 
 export async function GET(request: NextRequest) {
   const language = request.nextUrl.searchParams.get("lang") === "fr" ? "fr" : "en";
+  const news=await intake(language);
+  const discovered=officialReports(news.all,language);
   if (!process.env.DATABASE_URL) {
     return NextResponse.json({ status: "unavailable", language, count: 0, items: [], message: "The historical archive requires the public records database." }, { status: 503 });
   }
@@ -63,7 +66,7 @@ export async function GET(request: NextRequest) {
         ORDER BY COALESCE(c.reported_at,c.incident_date) DESC
         LIMIT 2000`
     ]);
-    const items = mergeReports([...incidents,...records],language,false).filter((item) => item.url && /^https?:\/\//i.test(String(item.url)));
+    const items = mergeReports([...incidents,...discovered,...records],language,false).filter((item) => item.url && /^https?:\/\//i.test(String(item.url)));
     const unique = Array.from(new Map(items.map((item) => [String(item.id) + "|" + String(item.category), item])).values());
     unique.sort(newestFirst);
     return NextResponse.json({

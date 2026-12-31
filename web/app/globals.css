@@ -418,3 +418,4 @@ button,a{font:inherit}
 .cw-earth details{border-top:1px solid #264456}
 .cw-earth summary{padding:14px 0;cursor:pointer;line-height:1.45}
 .cw-earth summary::marker{color:#ffbf62}
+.cw-records select{padding:12px;background:#0b2133;color:#d5f4ee;border-radius:8px;border:1px solid #42657c;min-width:136px;font-size:16px}

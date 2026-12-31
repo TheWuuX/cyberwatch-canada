@@ -1,3 +1,4 @@
+import {intake,officialReports} from "../intake";
 import { mergeReports } from "../disclosures";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
@@ -88,6 +89,8 @@ async function getKev(): Promise<FeedItem[]> {
 export async function GET(request: NextRequest) {
   const language = request.nextUrl.searchParams.get("lang") === "fr" ? "fr" : "en";
 
+  const news=await intake(language);
+  const discovered=officialReports(news.all,language);
   if (process.env.DATABASE_URL) {
     try {
       const sql = neon(process.env.DATABASE_URL);
@@ -108,10 +111,10 @@ export async function GET(request: NextRequest) {
         'Canada' AS region, c.location_name AS location, c.location_role AS "locationRole", c.location_evidence_url AS "locationEvidenceUrl", c.latitude, c.longitude
         FROM incident_candidates c
         WHERE c.status='verified' AND COALESCE(c.reported_at,c.incident_date) <= NOW()
-          AND COALESCE(c.reported_at,c.incident_date) >= NOW() - INTERVAL '6 months'
+          AND COALESCE(c.reported_at,c.incident_date) >= NOW() - INTERVAL '12 months'
           AND (EXISTS (SELECT 1 FROM incident_evidence p WHERE p.candidate_id=c.id\n              AND p.source_type IN ('affected_organization','privacy_regulator','government') AND p.evidence_kind='incident_confirmation'\n              AND p.independent_of_primary=FALSE)\n            OR (SELECT COUNT(DISTINCT NULLIF(LOWER(TRIM(COALESCE(e.owner_group,r.owner_group))), '')) FROM incident_evidence e\n              LEFT JOIN incident_source_registry r ON r.source_key=e.source_key\n              WHERE e.candidate_id=c.id AND e.independent_of_primary=TRUE\n                AND e.evidence_kind='incident_confirmation' AND COALESCE(e.owner_group,r.owner_group) IS NOT NULL) >= 2)
         ORDER BY COALESCE(c.reported_at,c.incident_date) DESC LIMIT 300`;
-      const combinedItems = mergeReports([...verifiedIncidents,...rows].filter(r=>/^https?:\/\//i.test(String(r.url))),language,true);
+      const combinedItems = mergeReports([...verifiedIncidents,...discovered,...rows].filter(r=>/^https?:\/\//i.test(String(r.url))),language,true);
       const health = await sql`SELECT source_key,status,last_checked_at,records_seen,error_message FROM source_health`;
       const sourceHealth = Object.fromEntries(health.map((row) => [row.source_key, row.status]));
       const sourceDetails = Object.fromEntries(health.map((row) => [row.source_key, { recordsSeen: row.records_seen, lastCheckedAt: row.last_checked_at, error: row.error_message }]));
@@ -127,16 +130,16 @@ export async function GET(request: NextRequest) {
     }
   }
   const results = await Promise.allSettled([getCccs(language), getKev()]);
-  const items = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
-  items.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+  const fallback = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+  const items=mergeReports([...discovered,...fallback],language,true);
   const sourceHealth = {
     canadianCyberCentre: results[0].status === "fulfilled" ? "online" : "unavailable",
     cisaKev: results[1].status === "fulfilled" ? "online" : "unavailable"
   };
   return NextResponse.json({
-    status: Object.values(sourceHealth).every((value) => value === "online") ? "live" : "partial",
-    language, incidentRecordsAvailable: false,
-    publicationPolicy: "Only records directly published in configured authoritative feeds are returned. Unverified claims and third-party allegations are excluded.",
+    status:"partial",
+    language, incidentRecordsAvailable: true, databaseAvailable:false,
+    publicationPolicy: "Database unavailable. Showing reviewed reports and available public feeds. Unverified claims and third-party allegations are excluded.",
     generatedAt: new Date().toISOString(),
     lastCheckedAt: new Date().toISOString(),
     sourceHealth,

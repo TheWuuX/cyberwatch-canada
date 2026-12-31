@@ -14,7 +14,7 @@ export default function ThreatMap({language}:{language:"en"|"fr"}){
   const [retry,setRetry]=useState(0);
   const [sector,setSector]=useState("");
   const [province,setProvince]=useState("");
-  const [period,periodChange]=useState(183);
+  const [period,periodChange]=useState(365);
   const [city,select]=useState("");
   const [day,setDay]=useState(0);
   const [playing,play]=useState(false);
@@ -34,11 +34,12 @@ export default function ThreatMap({language}:{language:"en"|"fr"}){
   const rows=useMemo(()=>(data?.reports??[]).filter(r=>{
     const age=(end-Date.parse(r.reportedAt))/86400000;
     return age>=day && age<period && (!province||province===r.province) && (!sector||sector===r.sector);
-  }),[data,day,end,period,province,sector]);
+  }).sort((a,b)=>b.reportedAt.localeCompare(a.reportedAt)),[data,day,end,period,province,sector]);
   const pins=useMemo(()=>Array.from(new Set(rows.map(r=>r.city))).map(id=>{
     const group=rows.filter(r=>r.city===id);
     return {id,latitude:group[0].latitude,longitude:group[0].longitude,count:new Set(group.map(r=>r.name)).size};
   }),[rows]);
+  const count=new Set(rows.map(r=>r.name)).size;
   const active=pins.find(p=>p.id===city);
   useEffect(()=>{
     const node=canvas.current!;
@@ -56,7 +57,8 @@ export default function ThreatMap({language}:{language:"en"|"fr"}){
   },[playing,day,period]);
   function control(detail:unknown){canvas.current?.dispatchEvent(new CustomEvent("globe-control",{detail}));}
   function clear(){select("");play(false);setDay(0);}
-  const filterLabels:Record<string,string>={Energy:"Énergie",Retail:"Commerce",Telecommunications:"Télécommunications"};
+  const regions:Record<string,string>={AB:"Alberta",BC:fr?"Colombie-Britannique":"British Columbia",MB:"Manitoba",NB:fr?"Nouveau-Brunswick":"New Brunswick",NL:fr?"Terre-Neuve-et-Labrador":"Newfoundland and Labrador",NS:fr?"Nouvelle-Écosse":"Nova Scotia",NT:fr?"Territoires du Nord-Ouest":"Northwest Territories",NU:"Nunavut",ON:"Ontario",PE:fr?"Île-du-Prince-Édouard":"Prince Edward Island",QC:"Québec",SK:"Saskatchewan",YT:"Yukon"};
+  const filterLabels:Record<string,string>={Transportation:"Transport","Professional services":"Services professionnels",Energy:"Énergie",Retail:"Commerce",Telecommunications:"Télécommunications"};
   return <div className="cw-earth">
     <div className="cw-earth-controls">
       <select aria-label={fr?"Période":"Reporting period"} value={period} onChange={e=>{clear();periodChange(Number(e.target.value));}}>
@@ -64,7 +66,7 @@ export default function ThreatMap({language}:{language:"en"|"fr"}){
       </select>
       <select aria-label="Province" value={province} onChange={e=>{clear();setProvince(e.target.value);}}>
         <option value="">{fr?"Toutes les provinces":"All provinces"}</option>
-        {Array.from(new Set(data?.reports.map(r=>r.province))).map(v=><option key={v} value={v}>{v==="QC"?"Québec":v==="ON"?"Ontario":v}</option>)}
+        {Object.entries(regions).map(([v,name])=><option key={v} value={v}>{name}</option>)}
       </select>
       <select aria-label={fr?"Secteur":"Sector"} value={sector} onChange={e=>{clear();setSector(e.target.value);}}>
         <option value="">{fr?"Tous les secteurs":"All sectors"}</option>
@@ -86,16 +88,16 @@ export default function ThreatMap({language}:{language:"en"|"fr"}){
           <input type="range" min={0} max={period-1} value={period-1-day} onChange={e=>{play(false);select("");setDay(period-1-Number(e.target.value));}}/>
         </label>
       </div>
-      <p role="status">{new Set(rows.map(r=>r.name)).size} {fr?"entreprises":"businesses"} · {pins.length} {fr?"villes":"cities"}</p>
-      {pins.length===0 && <small>{fr?"Aucune entreprise vérifiée avec ces filtres.":"No reviewed businesses match these filters."}</small>}
+      <p role="status">{count} {fr?(count===1?"entreprise":"entreprises"):(count===1?"business":"businesses")} · {pins.length} {fr?(pins.length===1?"ville":"villes"):(pins.length===1?"city":"cities")}</p>
+      {pins.length===0 && <small>{fr?"Aucune entreprise vérifiée avec ces filtres. La couverture est partielle.":"No reviewed businesses match these filters. Coverage is incomplete."}</small>}
       <div className="cw-city">{pins.map(p=><button key={p.id} aria-pressed={active?.id===p.id} onClick={()=>{play(false);select(p.id);control(p);}}>{p.id} · {p.count}</button>)}</div>
       {rows.filter(r=>!active||r.city===active.id).map(r=><details open={!!active} key={r.id}>
         <summary>{r.name} · {r.city}, {r.province}</summary>
         <small>{fr?"Rapport public":"Public report"} · {date(r.reportedAt)}<br/>
         {r.incidentDate?"Incident · "+date(r.incidentDate):r.detectedAt?(fr?"Détection":"Detected")+" · "+date(r.detectedAt):""}</small>
         <p>{r.summary}</p>
-        <a href={r.url} target="_blank" rel="noreferrer">{r.name} ↗</a>
-        {r.reports.map(([name,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{name} ↗</a>)}
+        <a href={r.url} target="_blank" rel="noreferrer">{fr?"Source principale":"Main source"} ↗</a>
+        {r.reports.filter(link=>link[1]!==r.url).map(([name,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{name} ↗</a>)}
         <a href={r.office} target="_blank" rel="noreferrer">{fr?"Siège social":"Business location"} ↗</a>
         <a href={r.geo} target="_blank" rel="noreferrer">{fr?"Ville":"City"} · Natural Resources Canada ↗</a>
       </details>)}

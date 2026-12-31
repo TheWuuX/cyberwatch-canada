@@ -208,7 +208,7 @@ export default function Home() {
 
 
         <section className="cw-metrics cw-command-metrics">
-          <article className="cw-metric"><span>VERIFIED INCIDENT REPORTS</span><strong>{feed?.incidentRecordsAvailable ? incidentCount : "—"}</strong><small>{feed?.incidentRecordsAvailable ? "Verified public records · past six months" : "Incident records unavailable"}</small><i className="metric-icon"><MapPin size={19}/></i></article>
+          <article className="cw-metric"><span>VERIFIED INCIDENT REPORTS</span><strong>{feed?.incidentRecordsAvailable ? incidentCount : "—"}</strong><small>{feed?.incidentRecordsAvailable ? "Verified public records · past 12 months" : "Incident records unavailable"}</small><i className="metric-icon"><MapPin size={19}/></i></article>
           <article className="cw-metric"><span>ALL SOURCE RECORDS</span><strong>{feed?.count ?? "—"}</strong><small>Official advisories and disclosures</small><i className="metric-icon"><Database size={19}/></i></article>
           <article className="cw-metric"><span>KNOWN EXPLOITED VULNERABILITIES</span><strong>{feed ? kevCount : "—"}</strong><small>Global CISA catalogue · not Canadian attack counts</small><i className="metric-icon"><AlertTriangle size={19}/></i></article>
           <article className="cw-metric"><span>CONNECTED SOURCES</span><strong>{onlineSources}<em>/{totalSources}</em></strong><small>Current source availability</small><i className="metric-icon"><Radio size={19}/></i></article>
