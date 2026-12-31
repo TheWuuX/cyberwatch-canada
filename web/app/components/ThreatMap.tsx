@@ -1,66 +1,106 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { eligible, mountEarth, publicLink, type RecordPin } from "./earth";
+import {useEffect,useMemo,useRef,useState} from "react";
+import {mountEarth,type CityPin} from "./earth";
+import type {BusinessReport} from "../api/disclosures";
 
-export default function ThreatMap({language}:{language:"en"|"fr"}) {
+export default function ThreatMap({language}:{language:"en"|"fr"}){
   const fr=language==="fr";
   const canvas=useRef<HTMLCanvasElement>(null);
-  const [period,setPeriod]=useState("6m");
+  const current=useRef<CityPin[]>([]);
+  const [zoom,setZoom]=useState(1);
+  const [data,setData]=useState<{asOf:string;reports:BusinessReport[]}|null>(null);
+  const [error,setError]=useState(false);
   const [retry,setRetry]=useState(0);
-  const [selected,select]=useState("");
-  const [pins,setPins]=useState<RecordPin[]>([]);
-  const [status,setStatus]=useState("loading");
-  const [limited,setLimited]=useState(false);
+  const [sector,setSector]=useState("");
+  const [province,setProvince]=useState("");
+  const [period,periodChange]=useState(183);
+  const [city,select]=useState("");
+  const [day,setDay]=useState(0);
+  const [playing,play]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
-    let active=true;
-    const timer=setTimeout(()=>controller.abort(),15000);
-    setStatus("loading"); setPins([]); select(""); setLimited(false);
-    fetch("/api/incidents?window="+period+"&limit=200",{signal:controller.signal})
-      .then(async response=>{
-        if(!response.ok) throw Error();
-        const data=await response.json();
-        if(data.status!=="live" || !Array.isArray(data.incidents)) throw Error();
-        if(!active) return;
-        const rows: RecordPin[]=data.incidents.filter(eligible);
-        setPins(Array.from(new Map(rows.map(p=>[p.id,p])).values()));
-        setLimited(data.incidents.length>=200);
-        setStatus("ready");
-      }).catch(()=>{if(active) setStatus("error");}).finally(()=>clearTimeout(timer));
-    return ()=>{active=false;clearTimeout(timer);controller.abort();};
-  },[period,retry]);
-  useEffect(()=>mountEarth(canvas.current!,pins,select),[pins]);
-  const record=pins.find(p=>p.id===selected);
-  const date=(value:string)=>value && Number.isFinite(Date.parse(value)) ?
-    new Date(value).toLocaleDateString(fr?"fr-CA":"en-CA",{timeZone:"UTC"}):"—";
+    setError(false);setData(null);
+    fetch("/api/businesses?lang="+language,{signal:controller.signal}).then(async r=>{
+      if(!r.ok) throw Error();
+      const body=await r.json();
+      if(body.locationRole!=="business_city"||!Array.isArray(body.reports)) throw Error();
+      if(!controller.signal.aborted) setData(body);
+    }).catch(()=>{if(!controller.signal.aborted)setError(true);});
+    return ()=>controller.abort();
+  },[language,retry]);
+  const end=data?Date.parse(data.asOf):0;
+  const date=(ms:number|string)=>new Date(ms).toLocaleDateString(fr?"fr-CA":"en-CA",{dateStyle:"medium",timeZone:"UTC"});
+  const rows=useMemo(()=>(data?.reports??[]).filter(r=>{
+    const age=(end-Date.parse(r.reportedAt))/86400000;
+    return age>=day && age<period && (!province||province===r.province) && (!sector||sector===r.sector);
+  }),[data,day,end,period,province,sector]);
+  const pins=useMemo(()=>Array.from(new Set(rows.map(r=>r.city))).map(id=>{
+    const group=rows.filter(r=>r.city===id);
+    return {id,latitude:group[0].latitude,longitude:group[0].longitude,count:new Set(group.map(r=>r.name)).size};
+  }),[rows]);
+  const active=pins.find(p=>p.id===city);
+  useEffect(()=>{
+    const node=canvas.current!;
+    return mountEarth(node,()=>current.current,id=>{select(id);play(false);},setZoom);
+  },[]);
+  useEffect(()=>{
+    current.current=pins;
+    canvas.current?.dispatchEvent(new CustomEvent("globe-control"));
+  },[pins]);
+  useEffect(()=>{
+    if(!playing) return;
+    if(!day){play(false);return;}
+    const timer=setTimeout(()=>setDay(Math.max(0,day-Math.ceil(period/40))),350);
+    return ()=>clearTimeout(timer);
+  },[playing,day,period]);
+  function control(detail:unknown){canvas.current?.dispatchEvent(new CustomEvent("globe-control",{detail}));}
+  function clear(){select("");play(false);setDay(0);}
+  const filterLabels:Record<string,string>={Energy:"Énergie",Retail:"Commerce",Telecommunications:"Télécommunications"};
   return <div className="cw-earth">
     <div className="cw-earth-controls">
-      <select aria-label={fr?"Période des incidents":"Incident period"} value={period} onChange={e=>setPeriod(e.target.value)}>
-        {["7d","30d","6m","1y"].map((id,i)=><option key={id} value={id}>{(fr?["7 jours","30 jours","6 mois","1 an"]:["7 days","30 days","6 months","1 year"])[i]}</option>)}
+      <select aria-label={fr?"Période":"Reporting period"} value={period} onChange={e=>{clear();periodChange(Number(e.target.value));}}>
+        {[7,30,183,365].map(n=><option key={n} value={n}>{n} {fr?"jours":"days"}</option>)}
       </select>
-      <button onClick={()=>window.dispatchEvent(new Event("cw-globe-reset"))}>{fr?"Recentrer":"Re-centre"}</button>
+      <select aria-label="Province" value={province} onChange={e=>{clear();setProvince(e.target.value);}}>
+        <option value="">{fr?"Toutes les provinces":"All provinces"}</option>
+        {Array.from(new Set(data?.reports.map(r=>r.province))).map(v=><option key={v} value={v}>{v==="QC"?"Québec":v==="ON"?"Ontario":v}</option>)}
+      </select>
+      <select aria-label={fr?"Secteur":"Sector"} value={sector} onChange={e=>{clear();setSector(e.target.value);}}>
+        <option value="">{fr?"Tous les secteurs":"All sectors"}</option>
+        {Array.from(new Set(data?.reports.map(r=>r.sector))).map(v=><option key={v} value={v}>{fr?filterLabels[v]??v:v}</option>)}
+      </select>
     </div>
-    <canvas ref={canvas} tabIndex={0} aria-label={fr?"Globe. Glissez ou utilisez les flèches.":"Earth. Drag or use arrow keys to rotate."}/>
-    <small>{fr?"Glissez pour tourner · Carte":"Drag to rotate · Map"} Natural Earth</small>
-    <p role="status">{status==="loading"?(fr?"Chargement…":"Checking records…"):status==="error"?
-      (fr?"Données indisponibles.":"Incident records unavailable."):pins.length?
-      (fr?"Incidents cartographiés":"Mapped incidents")+" · "+pins.length:
-      (fr?"Aucun lieu vérifié à afficher pour cette période.":"No verified victim locations to plot for this period.")}</p>
-    {status==="error" && <button onClick={()=>setRetry(n=>n+1)}>{fr?"Réessayer":"Retry"}</button>}
-    {limited && <small>{fr?"Les 200 dossiers les plus récents seulement.":"Only the latest 200 records are included."}</small>}
-    {pins.length>0 && <select aria-label={fr?"Choisir un incident":"Choose an incident"} value={selected} onChange={e=>select(e.target.value)}>
-      <option value="">{fr?"Voir un dossier":"Explore a record"}</option>
-      {pins.map(p=><option key={p.id} value={p.id}>{p.location} · {p.title}</option>)}
-    </select>}
-    {record && <article>
-      <h3>{record.title}</h3><p>{record.location}</p>
-      <p>{fr?"Date de l’incident":"Incident date"} · {date(record.incidentDate)}<br/>
-      {fr?"Publication sur CyberWatch":"Published on CyberWatch"} · {date(record.publishedAt)}</p>
-      {record.evidence.filter(e=>publicLink(e?.url) && ["incident_confirmation","location_confirmation"].includes(e.evidence)).map((e,i)=>
-        <a key={i} href={e.url} target="_blank" rel="noopener noreferrer">{e.evidence==="location_confirmation"?(fr?"Lieu":"Location"):"Incident"} · {e.name||new URL(e.url).hostname} ↗</a>)}
-    </article>}
-    <small>{fr?"Les points indiquent uniquement les lieux documentés des victimes. Une carte vide ne signifie pas qu’aucun incident ne s’est produit.":"Pins show documented victim locations only. An empty map does not mean there were no incidents."}</small>
-    <a href="#reports">{fr?"Voir aussi les incidents sans repère":"Explore reports including those without pins"} ↓</a>
+    <canvas ref={canvas} tabIndex={0} aria-label={fr?"Globe des entreprises. Flèches pour tourner, plus ou moins pour zoomer.":"Business globe. Arrow keys rotate, plus and minus zoom."}/>
+    <div className="cw-earth-controls">
+      <button aria-label={fr?"Zoom arrière":"Zoom out"} disabled={zoom<=1} onClick={()=>control(1/1.5)}>−</button>
+      <output>{zoom.toFixed(1)}×</output>
+      <button aria-label={fr?"Zoom avant":"Zoom in"} disabled={zoom>=12} onClick={()=>control(1.5)}>+</button>
+      <button onClick={()=>{control("reset");select("");}}>{fr?"Recentrer":"Re-centre"}</button>
+    </div>
+    <small>{fr?"Pincez pour zoomer · Glissez pour tourner":"Pinch or scroll to zoom · Drag to rotate"} · Natural Earth</small>
+    {error?<button onClick={()=>setRetry(n=>n+1)}>{fr?"Données indisponibles · Réessayer":"Records unavailable · Retry"}</button>:!data?<p>…</p>:<>
+      <div className="cw-play">
+        <button onClick={()=>{select("");if(!day)setDay(period-1);play(!playing);}}>{playing?"Pause":fr?"Rejouer":"Replay"}</button>
+        <label>{fr?"Rapports jusqu’au ":"Reported through "}{date(end-day*86400000)}
+          <input type="range" min={0} max={period-1} value={period-1-day} onChange={e=>{play(false);select("");setDay(period-1-Number(e.target.value));}}/>
+        </label>
+      </div>
+      <p role="status">{new Set(rows.map(r=>r.name)).size} {fr?"entreprises":"businesses"} · {pins.length} {fr?"villes":"cities"}</p>
+      {pins.length===0 && <small>{fr?"Aucune entreprise vérifiée avec ces filtres.":"No reviewed businesses match these filters."}</small>}
+      <div className="cw-city">{pins.map(p=><button key={p.id} aria-pressed={active?.id===p.id} onClick={()=>{play(false);select(p.id);control(p);}}>{p.id} · {p.count}</button>)}</div>
+      {rows.filter(r=>!active||r.city===active.id).map(r=><details open={!!active} key={r.id}>
+        <summary>{r.name} · {r.city}, {r.province}</summary>
+        <small>{fr?"Rapport public":"Public report"} · {date(r.reportedAt)}<br/>
+        {r.incidentDate?"Incident · "+date(r.incidentDate):r.detectedAt?(fr?"Détection":"Detected")+" · "+date(r.detectedAt):""}</small>
+        <p>{r.summary}</p>
+        <a href={r.url} target="_blank" rel="noreferrer">{r.name} ↗</a>
+        {r.reports.map(([name,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{name} ↗</a>)}
+        <a href={r.office} target="_blank" rel="noreferrer">{fr?"Siège social":"Business location"} ↗</a>
+        <a href={r.geo} target="_blank" rel="noreferrer">{fr?"Ville":"City"} · Natural Resources Canada ↗</a>
+      </details>)}
+    </>}
+    <small>{fr?"Sélection de rapports vérifiés. Les nombres indiquent les entreprises par ville, sans mesurer le risque.":"Selected verified reports. Numbers show businesses per city. They do not measure local risk."}</small>
+    <a href="#reports">{fr?"Tous les rapports":"Explore all incident reports"} ↓</a>
   </div>;
 }

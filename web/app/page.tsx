@@ -51,7 +51,7 @@ const copy = {
     coverageTitle: "National coverage", coverageDesc: "Live counts reflect records actually returned by connected sources.",
     categories: ["Canadian advisories", "Known exploited vulnerabilities", "Corroborated incidents"],
     about: "VERIFICATION & TRANSPARENCY", aboutTitle: "Signal over noise.",
-    aboutText: "An official advisory or vulnerability catalogue entry is not automatically evidence of a confirmed cyber incident in Canada. Incident pins require independent corroboration and a source-supported location.",
+    aboutText: "An official advisory or vulnerability catalogue entry is not automatically evidence of a confirmed cyber incident in Canada. Business pins use verified public reports and documented head-office cities.",
     sourceLinked: "Source-linked reporting", timestamps: "Transparent timestamps", confidence: "Clear verification labels",
     footer: "Independent public-source awareness project · Canada",
     policy: "Unverified claims, rumours, and unsupported threat-actor allegations are not published as verified events.",
@@ -65,7 +65,7 @@ const copy = {
     tracking: "ÉTAT DE LA VEILLE", records: "DOSSIERS DE SOURCES", incidents: "INCIDENTS CORROBORÉS", checked: "DERNIÈRE VÉRIFICATION",
     live: "Sources vérifiées en direct", partial: "Disponibilité partielle", unavailable: "Indisponible", loading: "Connexion aux sources…",
     mapEyebrow: "RENSEIGNEMENT GÉOGRAPHIQUE", mapTitle: "Activité des menaces au Canada",
-    mapDesc: "Seuls les incidents corroborés indépendamment avec un lieu de victime appuyé par une source apparaissent. Les sièges sociaux, les origines des attaques et les lieux non vérifiés ne sont jamais affichés. Les avis et vulnérabilités ne sont pas des incidents.",
+    mapDesc: "Les repères indiquent la ville du siège social des entreprises ciblées.",
     mapNote: "Historique : période de six mois. Une carte vide signifie qu’aucun lieu vérifié admissible n’est disponible, et non qu’il n’y a aucune menace.",
     latest: "DERNIERS RAPPORTS DES SOURCES", feedTitle: "Fil de renseignement en direct", refresh: "Actualiser", latestOnly: "5 dossiers récents · du plus récent au plus ancien",
     all: "Tous", canada: "Canada", vulnerabilities: "Vulnérabilités",
@@ -223,12 +223,12 @@ export default function Home() {
             <div className="cw-national-stat"><span>Verified incidents</span><strong>{feed?.incidentRecordsAvailable ? incidentCount : "—"}</strong></div>
             <div className="cw-national-stat"><span>Source records</span><strong>{feed?.count ?? "—"}</strong></div>
             <div className="cw-national-stat"><span>Source availability</span><strong>{onlineSources}/{totalSources}</strong></div>
-            <div className="cw-legend"><span><i className="legend-victim"/> Verified incidents</span><span><i className="legend-source"/> Sector monitoring</span><span><i className="legend-pending"/> Regional data gaps</span></div>
+            <div className="cw-legend"><span><i className="legend-victim"/> Business cities</span><span><i className="legend-source"/> Sector monitoring</span><span><i className="legend-pending"/> Regional data gaps</span></div>
             <div className="cw-national-note"><ShieldCheck size={17}/><span>Risk ratings and infrastructure locations require verifiable regional evidence. No unsupported scores or asset pins.</span></div>
           </aside>
 
           <article id="map" className="cw-panel cw-map cw-command-map">
-            <div className="cw-panel-head"><div><span className="cw-kicker">{language==="fr"?"CARTE DU CANADA":"CANADIAN INCIDENT MAP"}</span><h2>{language==="fr"?"Lieux des victimes":"Verified victim locations"}</h2><p>{language==="fr"?"Deux sources indépendantes et une preuve du lieu sont requises.":"Each pin requires two independent sources and location evidence."}</p></div></div>
+            <div className="cw-panel-head"><div><span className="cw-kicker">{language==="fr"?"ENTREPRISES AU CANADA":"BUSINESSES IN CANADA"}</span><h2>{language==="fr"?"Entreprises ciblées":"Businesses targeted by cyberattacks"}</h2><p>{language==="fr"?"Chaque repère indique la ville du siège social. Le lieu des systèmes touchés et l’origine de l’attaque restent distincts.":"Pins show the head-office city of each business. They do not locate affected systems or attackers."}</p></div></div>
             <ThreatMap language={language}/>
           </article>
 
@@ -253,7 +253,7 @@ export default function Home() {
 
         <section id="coverage" className="cw-command-lower">
           <article className="cw-panel cw-trends"><span className="cw-kicker">REPORTING ACTIVITY</span><h2>Source reporting trends</h2><p>Records received by month. Advisory and vulnerability records are not incident counts.</p><div className="cw-trend-bars">{monthlyTrend.map((point,index)=><div className="cw-trend-column" key={point.label+index}><strong>{point.count}</strong><div className="cw-trend-track"><i style={{height:`${Math.max(4,point.count/trendMax*100)}%`}}/></div><small>{point.label}</small></div>)}</div></article>
-          <article className="cw-panel cw-sectors"><span className="cw-kicker">NATIONAL WATCHLIST</span><h2>Canadian watchlist</h2><p>Live counts show verified incident reports matched to each sector; the region chips show monitoring scope, not confirmed victim locations.</p>{WATCHLIST_SECTORS.map((label,index)=>{const SectorIcon=[Landmark,HeartPulse,Building2,Activity,Radio,Globe2,Lightbulb,ShieldCheck][index];return <div className="cw-sector-row" key={label}><SectorIcon size={16}/><span>{label}</span><b>{feed?.incidentRecordsAvailable ? sectorCount(label)+" VERIFIED" : "—"}</b></div>})}<div className="cw-watchlist-label">PROVINCES & TERRITORIES</div><div className="cw-watchlist-regions">{WATCHLIST_REGIONS.map(region=><span key={region}>{region}</span>)}</div><button className="cw-alert-enable" onClick={()=>void enableAlerts()}>{alertsEnabled?"BROWSER ALERTS ENABLED":"ENABLE BROWSER ALERTS"}</button><small className="cw-alert-note">Alerts check for newly confirmed incidents every five minutes while this page is open.</small></article>
+          <article className="cw-panel cw-sectors"><span className="cw-kicker">NATIONAL WATCHLIST</span><h2>Canadian watchlist</h2><p>Live counts show verified incident reports matched to each sector; the region chips show coverage.</p>{WATCHLIST_SECTORS.map((label,index)=>{const SectorIcon=[Landmark,HeartPulse,Building2,Activity,Radio,Globe2,Lightbulb,ShieldCheck][index];return <div className="cw-sector-row" key={label}><SectorIcon size={16}/><span>{label}</span><b>{feed?.incidentRecordsAvailable ? sectorCount(label)+" VERIFIED" : "—"}</b></div>})}<div className="cw-watchlist-label">PROVINCES & TERRITORIES</div><div className="cw-watchlist-regions">{WATCHLIST_REGIONS.map(region=><span key={region}>{region}</span>)}</div><button className="cw-alert-enable" onClick={()=>void enableAlerts()}>{alertsEnabled?"BROWSER ALERTS ENABLED":"ENABLE BROWSER ALERTS"}</button><small className="cw-alert-note">Alerts check for newly confirmed incidents every five minutes while this page is open.</small></article>
           <article className="cw-panel cw-insights"><span className="cw-kicker">CYBERWATCH INSIGHTS</span><h2>Signal over noise.</h2><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Official advisories are action signals, not proof of a confirmed incident.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Victim pins require independent corroboration and an evidence-backed location.</span></div><div className="cw-insight-item"><CheckCircle2 size={16}/><span>Unverified claims and unsupported actor attributions remain unpublished.</span></div></article>
         </section>
         <PublicArchive language={language} />

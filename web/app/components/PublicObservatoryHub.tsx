@@ -32,7 +32,7 @@ export default function PublicObservatoryHub({ language }: { language: Language 
   const [activeTerm, setActiveTerm] = useState(0);
   const cards = fr ? [
     { href: "#dashboard", icon: ChartNoAxesCombined, title: "L’Observatoire", desc: "Aperçu national, état des sources et faits saillants publics.", tag: "VUE NATIONALE" },
-    { href: "#map", icon: Globe2, title: "Le globe interactif", desc: "Explorer les lieux documentés des victimes et des cibles.", tag: "EXPLORATION 3D" },
+    { href: "#map", icon: Globe2, title: "Le globe interactif", desc: "Explorer les entreprises ciblées par ville du siège social.", tag: "EXPLORATION 3D" },
     { href: "#feed", icon: Newspaper, title: "Fil des menaces", desc: "Incidents corroborés, avis et vulnérabilités clairement distingués.", tag: "MISES À JOUR" },
     { href: "#situation-room", icon: BrainCircuit, title: "Contexte & tendances", desc: "Secteurs, signaux publics et limites des données disponibles.", tag: "ANALYSE PUBLIQUE" },
     { href: "#coverage", icon: History, title: "Rapports & archives", desc: "Tendances historiques et rapports fondés sur les sources.", tag: "HISTORIQUE" },
@@ -41,7 +41,7 @@ export default function PublicObservatoryHub({ language }: { language: Language 
     { href: "#about", icon: ShieldCheck, title: "Confiance & transparence", desc: "Vérification, sources, corrections et méthodologie.", tag: "NOS PRINCIPES" }
   ] : [
     { href: "#dashboard", icon: ChartNoAxesCombined, title: "The Observatory", desc: "National overview, source health and public highlights.", tag: "NATIONAL VIEW" },
-    { href: "#map", icon: Globe2, title: "Interactive Globe", desc: "Explore documented victim and target locations.", tag: "3D EXPLORATION" },
+    { href: "#map", icon: Globe2, title: "Interactive Globe", desc: "Explore targeted businesses by head-office city.", tag: "3D EXPLORATION" },
     { href: "#feed", icon: Newspaper, title: "Threat Feed", desc: "Corroborated incidents, advisories and vulnerabilities kept distinct.", tag: "LATEST UPDATES" },
     { href: "#situation-room", icon: BrainCircuit, title: "Context & Trends", desc: "Sectors, public signals and the limits of available data.", tag: "PUBLIC ANALYSIS" },
     { href: "#coverage", icon: History, title: "Reports & Archive", desc: "Historical reporting trends and source-linked reports.", tag: "HISTORY" },
@@ -96,3 +96,4 @@ export default function PublicObservatoryHub({ language }: { language: Language 
     </section>
   );
 }
+

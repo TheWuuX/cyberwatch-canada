@@ -2,27 +2,7 @@
 // https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson
 import rings from "./land.json";
 
-export type RecordPin = {
-  id: string; latitude: number; longitude: number; title: string;
-  locationRole: string; location: string; incidentDate: string; publishedAt: string;
-  evidence: { name: string; url: string; evidence: string }[];
-};
-export function publicLink(url: string) {
-  try {
-    const u = new URL(url);
-    return /^https?:$/.test(u.protocol) && !u.username && !u.password;
-  } catch { return false; }
-}
-// Only consume the server's independently corroborated /api/incidents response.
-export function eligible(p: RecordPin) {
-  return p?.locationRole === "victim" && !!p.id && typeof p.title === "string"
-    && Number.isFinite(p.latitude) && Math.abs(p.latitude) <= 90
-    && Number.isFinite(p.longitude) && Math.abs(p.longitude) <= 180
-    && Array.isArray(p.evidence)
-    && p.evidence.some(e => e?.evidence === "location_confirmation" && publicLink(e.url))
-    && new Set(p.evidence.filter(e => e?.evidence === "incident_confirmation" && publicLink(e.url)).map(e => e.url)).size >= 2;
-}
-
+export type CityPin={id:string; latitude:number;longitude:number;count:number};
 const rad = Math.PI / 180;
 function xyz(lon: number, lat: number) {
   return [Math.cos(lat*rad)*Math.cos(lon*rad), Math.cos(lat*rad)*Math.sin(lon*rad), Math.sin(lat*rad)];
@@ -47,10 +27,10 @@ function makeLand() {
   }
   return points;
 }
-export function mountEarth(canvas: HTMLCanvasElement, pins: RecordPin[], select: (id:string)=>void) {
+export function mountEarth(canvas: HTMLCanvasElement, getPins:()=>CityPin[], select:(id:string)=>void, onZoom:(zoom:number)=>void) {
   const ctx = canvas.getContext("2d")!;
   const land = makeLand();
-  let lon=-96,lat=53,frame=0;
+  let lon=-96,lat=53,zoom=1,frame=0;
   let hits: {x:number;y:number;id:string}[]=[];
   function paint() {
     frame=0;
@@ -61,7 +41,7 @@ export function mountEarth(canvas: HTMLCanvasElement, pins: RecordPin[], select:
     }
     ctx.setTransform(d,0,0,d,0,0);
     ctx.clearRect(0,0,w,h);
-    const r=Math.min(w,h)*.447, cx=w/2, cy=h/2;
+    const r=Math.min(w,h)*.447*zoom, cx=w/2, cy=h/2;
     const a=Math.cos(lon*rad),b=Math.sin(lon*rad),s=Math.sin(lat*rad),c=Math.cos(lat*rad);
     function project([x,y,z]:number[]) {
       const t=x*a+y*b;
@@ -89,7 +69,7 @@ export function mountEarth(canvas: HTMLCanvasElement, pins: RecordPin[], select:
         ctx.stroke();
       }
     }
-    const size=Math.max(1.1,r*.0125);
+    const size=Math.max(1.1,Math.min(8,r*.0125));
     ctx.fillStyle="#73e7dd";
     for(const point of land) {
       const [x,y,z]=project(point);
@@ -98,51 +78,100 @@ export function mountEarth(canvas: HTMLCanvasElement, pins: RecordPin[], select:
       ctx.fillRect(x-size/2,y-size/2,size,size);
     }
     ctx.globalAlpha=1; hits=[];
-    for (const p of pins) {
+    for (const p of getPins()) {
       const [x,y,z]=project(xyz(p.longitude,p.latitude));
-      if(z<=0) continue;
-      hits.push({x,y,id:p.id});
-      circle(x,y,9);ctx.fillStyle="#ffae4266";ctx.fill();
-      circle(x,y,5);ctx.fillStyle="#ffb347";ctx.fill();ctx.strokeStyle="white";ctx.stroke();
+      if(z<=0 || x<0 || x>w || y<0 || y>h) continue;
+      // Offset labels, keeping the leader anchored to the true city coordinate.
+      const others=getPins().filter(other=>other.id!==p.id);
+      const side=others.length ? (p.longitude < others[0].longitude ? -1 : 1) : (x<cx?-1:1);
+      const bx=Math.min(w-18,Math.max(18,x+side*24));
+      const by=Math.min(h-18,Math.max(18,y+side*22));
+      hits.push({x:bx,y:by,id:p.id},{x,y,id:p.id});
+      ctx.strokeStyle="#ffcc82";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);ctx.stroke();
+      circle(x,y,3);ctx.fillStyle="#ffd086";ctx.fill();
+      circle(bx,by,13);ctx.fillStyle="#ffbf62";ctx.fill();ctx.strokeStyle="#fff2ce";ctx.stroke();
+      ctx.fillStyle="#071829";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 14px sans-serif";
+      ctx.fillText(String(p.count),bx,by+1);
     }
   }
   function draw(){ if(!frame) frame=requestAnimationFrame(paint); }
   function turn(x:number,y:number){lon=(lon+x)%360; lat=Math.max(-90,Math.min(90,lat+y));draw();}
-  let start: {x:number;y:number;lon:number;lat:number;id:number}|null=null;
+  const pointers=new Map<number,{x:number;y:number}>();
+  let tap:{x:number;y:number}|null=null;
+  function distance(){
+    const [a,b]=Array.from(pointers.values());
+    return Math.hypot(a.x-b.x,a.y-b.y);
+  }
+  function scale(value:number){
+    zoom=Math.max(1,Math.min(12,value));
+    onZoom(zoom);
+    draw();
+  }
+  function reset(){lon=-96;lat=53;scale(1);}
+  function control(event:Event){
+    draw();
+    const action=(event as CustomEvent).detail;
+    if(action==="reset") reset();
+    else if(typeof action==="number") scale(zoom*action);
+    else if(action && Number.isFinite(action.latitude) && Number.isFinite(action.longitude)){
+      lon=action.longitude;lat=action.latitude;scale(Math.max(zoom,5));
+    }
+  }
   canvas.onpointerdown=e=>{
-    if(!e.isPrimary) return;
+    if(e.button!==0 || pointers.size>=2) return;
     canvas.setPointerCapture(e.pointerId);
-    start={x:e.clientX,y:e.clientY,lon,lat,id:e.pointerId};
+    const point={x:e.clientX,y:e.clientY};
+    pointers.set(e.pointerId,point);
+    tap=pointers.size===1?point:null;
   };
   canvas.onpointermove=e=>{
-    if(!start || e.pointerId!==start.id) return;
-    turn(start.lon-lon+(start.x-e.clientX)*.42,start.lat-lat+(e.clientY-start.y)*.42);
+    const last=pointers.get(e.pointerId);
+    if(!last) return;
+    const before=pointers.size===2?distance():0;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){
+      if(before>1) scale(zoom*distance()/before);
+      return;
+    }
+    if(tap && Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<5) return;
+    tap=null;
+    const speed=125/Math.min(canvas.clientWidth,canvas.clientHeight)/zoom;
+    turn((last.x-e.clientX)*speed/Math.max(.28,Math.cos(lat*rad)),(e.clientY-last.y)*speed);
   };
   canvas.onpointerup=e=>{
-    if(!start || e.pointerId!==start.id) return;
-    if(Math.hypot(start.x-e.clientX,start.y-e.clientY)<6) {
+    if(!pointers.delete(e.pointerId)) return;
+    if(tap && Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<6){
       const box=canvas.getBoundingClientRect();
-      const hit=hits.find(p=>Math.hypot(p.x+box.left-e.clientX,p.y+box.top-e.clientY)<15);
-      if(hit) select(hit.id);
+      const distanceTo=(p:typeof hits[number])=>Math.hypot(p.x+box.left-e.clientX,p.y+box.top-e.clientY);
+      const hit=hits.slice().sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
+      if(hit && distanceTo(hit)<21) select(hit.id);
     }
-    start=null;
+    tap=null;
   };
-  canvas.onpointercancel=()=>{start=null;};
-  function reset(){lon=-96;lat=53;draw();}
-  canvas.onkeydown=e=>{
-    if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home"].includes(e.key)) return;
+  canvas.onlostpointercapture=canvas.onpointercancel=e=>{pointers.delete(e.pointerId);tap=null;};
+  function wheel(e:WheelEvent){
+    if(e.ctrlKey || e.metaKey) return;
+    if((zoom===1 && e.deltaY>0)||(zoom===12 && e.deltaY<0)) return;
     e.preventDefault();
-    if(e.key==="Home") reset();
-    else turn(e.key==="ArrowLeft"?-12:e.key==="ArrowRight"?12:0,e.key==="ArrowUp"?10:e.key==="ArrowDown"?-10:0);
+    scale(zoom*Math.exp(Math.max(-.45,Math.min(.45,-e.deltaY*(e.deltaMode===0?.0025:.07)))));
+  }
+  canvas.addEventListener("wheel",wheel,{passive:false});
+  canvas.addEventListener("globe-control",control);
+  canvas.onkeydown=e=>{
+    if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","+","=","-","0"].includes(e.key)) return;
+    e.preventDefault();
+    if(e.key==="Home"||e.key==="0") reset();
+    else if(["+","=","-"].includes(e.key)) scale(zoom*(e.key==="-"?1/1.5:1.5));
+    else turn((e.key==="ArrowLeft"?-12:e.key==="ArrowRight"?12:0)/zoom,(e.key==="ArrowUp"?10:e.key==="ArrowDown"?-10:0)/zoom);
   };
   const resize=new ResizeObserver(draw);
   resize.observe(canvas);
-  window.addEventListener("cw-globe-reset",reset);
   draw();
   return ()=>{
     resize.disconnect(); cancelAnimationFrame(frame);
-    window.removeEventListener("cw-globe-reset",reset);
+    canvas.removeEventListener("globe-control",control);
+    canvas.removeEventListener("wheel",wheel);
     canvas.onpointerdown=null; canvas.onpointermove=null; canvas.onpointerup=null; canvas.onpointercancel=null;
-    canvas.onkeydown=null;
+    canvas.onlostpointercapture=null;canvas.onkeydown=null;
   };
 }

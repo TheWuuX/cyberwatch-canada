@@ -406,3 +406,15 @@ button,a{font:inherit}
 .cw-records input{width:min(100%,360px);font-size:16px}
 .cw-records button{cursor:pointer}
 .cw-records a,.cw-earth a{display:block;color:#72e5d7;margin:10px 0 15px;text-decoration:underline}
+.cw-earth-controls{align-items:center;justify-content:flex-start}
+.cw-earth-controls button{min-width:44px;font-size:15px}
+.cw-earth-controls output{min-width:46px;text-align:center;color:#ffcc82}
+.cw-earth-controls button:disabled{opacity:.5}
+.cw-earth-controls select{flex:1 1 156px;min-width:0}
+.cw-city,.cw-play{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.cw-play label{flex:1;min-width:138px;font-size:12px}
+.cw-play input{width:100%;display:block;accent-color:#60dfc9;min-height:28px}
+.cw-city button[aria-pressed=true]{color:#ffd689;border-color:#ffbf62}
+.cw-earth details{border-top:1px solid #264456}
+.cw-earth summary{padding:14px 0;cursor:pointer;line-height:1.45}
+.cw-earth summary::marker{color:#ffbf62}
