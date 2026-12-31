@@ -419,3 +419,18 @@ button,a{font:inherit}
 .cw-earth summary{padding:14px 0;cursor:pointer;line-height:1.45}
 .cw-earth summary::marker{color:#ffbf62}
 .cw-records select{padding:12px;background:#0b2133;color:#d5f4ee;border-radius:8px;border:1px solid #42657c;min-width:136px;font-size:16px}
+
+.cw-orbit{position:relative;isolation:isolate;height:clamp(325px,43vw,525px);overflow:hidden;border-radius:12px;background:#040e1c}
+.cw-world,.cw-flags{position:absolute;inset:0}
+.cw-orbit canvas,.cw-orbit .cesium-widget{height:100%;width:100%;display:block;touch-action:none}
+.cw-orbit .cesium-widget-credits{display:block!important;max-width:100%}
+.cw-flags{pointer-events:none;overflow:hidden}
+.cw-flags>div{display:none;position:absolute;left:0;top:0}
+.cw-flags>div:before{content:"";position:absolute;top:-3px;left:-3px;width:6px;height:6px;border-radius:50%;background:#ffcb6c;box-shadow:0 0 0 1px #482706}
+.cw-flags i{display:block;position:absolute;left:0;top:0;height:2px;transform-origin:0 50%;background:#ffd689;box-shadow:0 0 2px #3e2104}
+.cw-earth .cw-flags button{position:absolute;top:-16px;left:-16px;min-height:32px;width:32px;height:32px;max-width:none;border:2px solid #fff0cf;border-radius:50%;padding:0;background:#ffc369;color:#091c28;box-shadow:0 2px 8px #001120a6;font:700 15px system-ui;pointer-events:auto}
+.cw-flags button:after{content:"";position:absolute;inset:-6px}
+.cw-earth .cw-layers button[aria-pressed=true]{background:#164449;color:#bcfff2;border-color:#67e5cb}
+.cw-earth .cw-layers small,.cw-earth .cw-layers a{font-size:11px;margin:0}
+.cw-earth .cw-layers button{font-size:13px;padding:8px 11px}
+.cw-orbit{touch-action:none}

@@ -1,13 +1,13 @@
 "use client";
 
 import {useEffect,useMemo,useRef,useState} from "react";
-import {mountEarth,type CityPin} from "./earth";
+import CesiumGlobe from "./CesiumGlobe";
 import type {BusinessReport} from "../api/disclosures";
 
 export default function ThreatMap({language}:{language:"en"|"fr"}){
   const fr=language==="fr";
-  const canvas=useRef<HTMLCanvasElement>(null);
-  const current=useRef<CityPin[]>([]);
+  const host=useRef<HTMLDivElement>(null);
+  const [limit,setLimit]=useState(12);
   const [zoom,setZoom]=useState(1);
   const [data,setData]=useState<{asOf:string;reports:BusinessReport[]}|null>(null);
   const [error,setError]=useState(false);
@@ -42,20 +42,12 @@ export default function ThreatMap({language}:{language:"en"|"fr"}){
   const count=new Set(rows.map(r=>r.name)).size;
   const active=pins.find(p=>p.id===city);
   useEffect(()=>{
-    const node=canvas.current!;
-    return mountEarth(node,()=>current.current,id=>{select(id);play(false);},setZoom);
-  },[]);
-  useEffect(()=>{
-    current.current=pins;
-    canvas.current?.dispatchEvent(new CustomEvent("globe-control"));
-  },[pins]);
-  useEffect(()=>{
     if(!playing) return;
     if(!day){play(false);return;}
     const timer=setTimeout(()=>setDay(Math.max(0,day-Math.ceil(period/40))),350);
     return ()=>clearTimeout(timer);
   },[playing,day,period]);
-  function control(detail:unknown){canvas.current?.dispatchEvent(new CustomEvent("globe-control",{detail}));}
+  function control(detail:unknown){host.current?.dispatchEvent(new CustomEvent("globe-control",{detail}));}
   function clear(){select("");play(false);setDay(0);}
   const regions:Record<string,string>={AB:"Alberta",BC:fr?"Colombie-Britannique":"British Columbia",MB:"Manitoba",NB:fr?"Nouveau-Brunswick":"New Brunswick",NL:fr?"Terre-Neuve-et-Labrador":"Newfoundland and Labrador",NS:fr?"Nouvelle-Écosse":"Nova Scotia",NT:fr?"Territoires du Nord-Ouest":"Northwest Territories",NU:"Nunavut",ON:"Ontario",PE:fr?"Île-du-Prince-Édouard":"Prince Edward Island",QC:"Québec",SK:"Saskatchewan",YT:"Yukon"};
   const filterLabels:Record<string,string>={Transportation:"Transport","Professional services":"Services professionnels",Energy:"Énergie",Retail:"Commerce",Telecommunications:"Télécommunications"};
@@ -73,14 +65,14 @@ export default function ThreatMap({language}:{language:"en"|"fr"}){
         {Array.from(new Set(data?.reports.map(r=>r.sector))).map(v=><option key={v} value={v}>{fr?filterLabels[v]??v:v}</option>)}
       </select>
     </div>
-    <canvas ref={canvas} tabIndex={0} aria-label={fr?"Globe des entreprises. Flèches pour tourner, plus ou moins pour zoomer.":"Business globe. Arrow keys rotate, plus and minus zoom."}/>
+    <CesiumGlobe host={host} pins={pins} fr={fr} choose={id=>{select(id);play(false);}} onZoom={setZoom} onLimit={setLimit}/>
     <div className="cw-earth-controls">
       <button aria-label={fr?"Zoom arrière":"Zoom out"} disabled={zoom<=1} onClick={()=>control(1/1.5)}>−</button>
       <output>{zoom.toFixed(1)}×</output>
-      <button aria-label={fr?"Zoom avant":"Zoom in"} disabled={zoom>=12} onClick={()=>control(1.5)}>+</button>
+      <button aria-label={fr?"Zoom avant":"Zoom in"} disabled={zoom>=limit-.01} onClick={()=>control(1.5)}>+</button>
       <button onClick={()=>{control("reset");select("");}}>{fr?"Recentrer":"Re-centre"}</button>
     </div>
-    <small>{fr?"Pincez pour zoomer · Glissez pour tourner":"Pinch or scroll to zoom · Drag to rotate"} · Natural Earth</small>
+    <small>{fr?"Pincez pour zoomer · Glissez pour tourner":"Pinch or scroll to zoom · Drag to rotate"}</small>
     {error?<button onClick={()=>setRetry(n=>n+1)}>{fr?"Données indisponibles · Réessayer":"Records unavailable · Retry"}</button>:!data?<p>…</p>:<>
       <div className="cw-play">
         <button onClick={()=>{select("");if(!day)setDay(period-1);play(!playing);}}>{playing?"Pause":fr?"Rejouer":"Replay"}</button>
